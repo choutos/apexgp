@@ -434,8 +434,9 @@ public partial class Main : Node3D
         {
             RotationDegrees = new Vector3(-46f, 32f, 0f),
             LightColor = new Color(1.0f, 0.95f, 0.82f),
-            LightEnergy = 1.25f,
+            LightEnergy = 1.35f,
             ShadowEnabled = true,
+            ShadowOpacity = 0.5f,
         };
         world.AddChild(sun);
 

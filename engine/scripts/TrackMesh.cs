@@ -189,22 +189,49 @@ public static class TrackMesh
             int i = (int)((b + 0.5) * n / 6.0) % n;
             var s = track.Samples[i];
             double side = b % 2 == 0 ? -1 : 1;
-            double dist = hw + 3.0;
-            var post = new MeshInstance3D
+            double dist = hw + 4.5;
+            float yaw = (float)System.Math.Atan2(-s.DirX, -s.DirZ) + Mathf.Pi / 2f;
+            float cx = (float)(s.X + s.RightX * dist * side), cz = (float)(s.Z + s.RightZ * dist * side);
+            foreach (float px in new[] { -2.4f, 2.4f })
             {
-                Mesh = new CylinderMesh { TopRadius = 0.12f, BottomRadius = 0.12f, Height = 3.2f, RadialSegments = 6 },
-                Position = new Vector3((float)(s.X + s.RightX * dist * side), 1.6f, (float)(s.Z + s.RightZ * dist * side)),
-            };
-            post.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.26f, 0.28f) };
-            root.AddChild(post);
+                var post = new MeshInstance3D
+                {
+                    Mesh = new CylinderMesh { TopRadius = 0.1f, BottomRadius = 0.1f, Height = 3.0f, RadialSegments = 6 },
+                    Position = new Vector3(cx + Mathf.Cos(yaw) * px, 1.5f, cz - Mathf.Sin(yaw) * px),
+                };
+                post.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.26f, 0.28f) };
+                root.AddChild(post);
+            }
             var panel = new MeshInstance3D
             {
-                Mesh = new BoxMesh { Size = new Vector3(3.4f, 1.4f, 0.1f) },
-                Position = new Vector3((float)(s.X + s.RightX * dist * side), 4.0f, (float)(s.Z + s.RightZ * dist * side)),
-                Rotation = new Vector3(0, (float)System.Math.Atan2(-s.DirX, -s.DirZ) + Mathf.Pi / 2f, 0),
+                Mesh = new BoxMesh { Size = new Vector3(6.0f, 2.2f, 0.14f) },
+                Position = new Vector3(cx, 3.0f, cz),
+                Rotation = new Vector3(0, yaw, 0),
             };
             panel.MaterialOverride = Palette.SponsorBoard(board1[b % 4], board2[b % 4], b);
             root.AddChild(panel);
+        }
+
+        // clouds (flat white billboards high above, drifting lazily)
+        var cloudMat = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.96f, 0.97f, 1f, 0.9f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+        };
+        for (int c = 0; c < 7; c++)
+        {
+            double ang = (c + 0.3) / 7.0 * Mathf.Tau;
+            double dist = 150 + (c % 3) * 60.0;
+            var cloud = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(26f + (c % 3) * 9f, 2.5f, 8f) },
+                Position = new Vector3((float)(System.Math.Cos(ang) * dist), 62f + (c % 4) * 9f,
+                                       (float)(System.Math.Sin(ang) * dist - 100f)),
+            };
+            cloud.MaterialOverride = cloudMat;
+            root.AddChild(cloud);
         }
 
         // light poles

@@ -37,9 +37,9 @@ public static class CarArt
         var shellMat = ShellMaterial(cfg, paint);
         var glassMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(0.09f, 0.13f, 0.19f),
-            Roughness = 0.12f,
-            Metallic = 0.55f,
+            AlbedoColor = new Color(0.16f, 0.24f, 0.34f),
+            Roughness = 0.08f,
+            Metallic = 0.25f,
         };
         var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
         var chromeMat = new StandardMaterial3D { AlbedoColor = new Color(0.72f, 0.74f, 0.8f), Roughness = 0.3f, Metallic = 0.9f };
@@ -117,7 +117,7 @@ public static class CarArt
             }
 
         // --- lights, grille, exhaust, mirrors ---
-        var headMat = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.95f, 0.88f), EmissionEnabled = true, Emission = new Color(0.75f, 0.75f, 0.62f) };
+        var headMat = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.95f, 0.88f), EmissionEnabled = true, Emission = new Color(0.85f, 0.85f, 0.7f) };
         var visual = new CarVisual
         {
             Root = root,
@@ -132,16 +132,16 @@ public static class CarArt
                 Mesh = new BoxMesh { Size = new Vector3(0.30f, 0.10f, 0.05f) },
                 Position = new Vector3(sx, Belt - 0.10f, L + 0.02f),
             };
-            var tailMat = new StandardMaterial3D { AlbedoColor = new Color(0.45f, 0.03f, 0.02f), EmissionEnabled = true, Emission = new Color(0.12f, 0.02f, 0.02f) };
+            var tailMat = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.05f, 0.03f), EmissionEnabled = true, Emission = new Color(0.5f, 0.06f, 0.04f) };
             tailMesh.MaterialOverride = tailMat;
             visual.TailLights.Add(tailMat);
             root.AddChild(tailMesh);
         }
         Add(root, new BoxMesh { Size = new Vector3(0.9f, 0.16f, 0.08f) }, detailMat, 0f, Belt - 0.22f, frontZ - 0.03f); // grille
         Add(root, new BoxMesh { Size = new Vector3(1.5f, 0.10f, 0.30f) }, detailMat, 0f, Under + 0.03f, L - 0.05f);      // diffuser
-        foreach (float ex in new[] { -0.42f, 0.42f })
-            Add(root, new CylinderMesh { TopRadius = 0.045f, BottomRadius = 0.045f, Height = 0.10f, RadialSegments = 6 },
-                chromeMat, ex, Under + 0.16f, L - 0.02f);
+        foreach (float ex in new[] { -0.3f, 0.3f })
+            Add(root, new CylinderMesh { TopRadius = 0.035f, BottomRadius = 0.035f, Height = 0.09f, RadialSegments = 6 },
+                chromeMat, ex, Under + 0.14f, L - 0.02f);
         foreach (float msx in new[] { -1f, 1f })
             Add(root, new BoxMesh { Size = new Vector3(0.05f, 0.09f, 0.05f) }, shellMat, msx * (W + 0.08f), Belt + 0.04f, frontZ + (float)b.NoseLength - 0.3f);
 
@@ -200,8 +200,8 @@ public static class CarArt
         {
             AlbedoColor = Colors.White,
             AlbedoTexture = LiveryTexture(cfg, paint),
-            Roughness = 0.32f,
-            Metallic = 0.35f,
+            Roughness = 0.5f,
+            Metallic = 0.08f,
             TextureFilter = BaseMaterial3D.TextureFilterEnum.NearestWithMipmaps,
         };
     }
