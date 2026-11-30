@@ -1,0 +1,298 @@
+using System.Collections.Generic;
+using Godot;
+using ApexGP.Core;
+
+namespace ApexGP.Game;
+
+/// <summary>Built car visuals: root node, wheel nodes (for steering/roll), shell material and taillights.</summary>
+public sealed class CarVisual
+{
+    public Node3D Root = null!;
+    public Node3D[] Wheels = null!;
+    public StandardMaterial3D ShellMaterial = null!;
+    public List<StandardMaterial3D> TailLights = new();
+}
+
+/// <summary>
+/// Builds a low-poly car from BodyStyle data: a proper coupe silhouette (hood,
+/// raked windshield, roof, sloped rear glass, boot deck), fender flares, glass,
+/// lights, grille, exhausts and mirrors — plus multi-part wheels with rims and
+/// spokes. All original, generated procedurally; the shell UVs map into a
+/// per-face livery atlas (paint + stripes + roundel).
+/// </summary>
+public static class CarArt
+{
+    private const float Under = 0.30f;   // underside above CoG origin (chassis bottom)
+    private const float Belt = 0.62f;    // beltline height above CoG origin
+
+    public static CarVisual BuildCar(VehicleConfig cfg, Color paint)
+    {
+        var b = cfg.Body;
+        var root = new Node3D();
+        float L = (float)(b.BodyLength / 2.0);
+        float W = (float)(b.BodyWidth / 2.0);
+        float H = (float)b.BodyHeight;
+
+        // ---- livery atlas: 256x128, 2x2 quadrants (hood/top, roof, left side, right side) ----
+        var shellMat = ShellMaterial(cfg, paint);
+        var glassMat = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.09f, 0.13f, 0.19f),
+            Roughness = 0.12f,
+            Metallic = 0.55f,
+        };
+        var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
+        var chromeMat = new StandardMaterial3D { AlbedoColor = new Color(0.72f, 0.74f, 0.8f), Roughness = 0.3f, Metallic = 0.9f };
+
+        var shell = new SurfaceTool();
+        shell.Begin(Godot.Mesh.PrimitiveType.Triangles);
+
+        // z profile (front -L .. +L)
+        float noseTipY = Belt - (float)b.NoseDrop;
+        float frontZ = -L, frontInnerZ = -L + (float)(b.NoseLength);
+        float roofY = Belt + H + (float)b.CabinHeight * 0.86f;
+        float cabinFrontZ = (float)b.CabinShift + (float)b.CabinLength / 2 - 0.22f;
+        float cabinRearZ = (float)b.CabinShift - (float)b.CabinLength / 2 + 0.30f;
+
+        // --- top: hood -> windshield -> roof -> rear glass -> boot deck ---
+        Quad(shell, shellMat,
+            new(-W * 0.86f, Belt - 0.04f, frontInnerZ), new(W * 0.86f, Belt - 0.04f, frontInnerZ),
+            new(W * 0.8f, Belt, frontZ * 0.35f), new(-W * 0.8f, Belt, frontZ * 0.35f));
+        Quad(shell, glassMat,
+            new(-W * 0.78f, Belt + H * 0.02f, frontZ * 0.32f), new(W * 0.78f, Belt + H * 0.02f, frontZ * 0.32f),
+            new(W * 0.6f, roofY + 0.03f, cabinFrontZ), new(-W * 0.6f, roofY + 0.03f, cabinFrontZ));
+        Quad(shell, shellMat,
+            new(-W * 0.62f, roofY, cabinFrontZ), new(W * 0.62f, roofY, cabinFrontZ),
+            new(W * 0.62f, roofY, cabinRearZ), new(-W * 0.62f, roofY, cabinRearZ));
+        Quad(shell, glassMat,
+            new(-W * 0.62f, roofY - 0.02f, cabinRearZ), new(W * 0.62f, roofY - 0.02f, cabinRearZ),
+            new(W * 0.82f, Belt - 0.02f, L - 0.55f), new(-W * 0.82f, Belt - 0.02f, L - 0.55f));
+        Quad(shell, shellMat,
+            new(-W * 0.84f, Belt - 0.02f, L - 0.55f), new(W * 0.84f, Belt - 0.02f, L - 0.55f),
+            new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L));
+
+        // --- sides (left/right) with beltline step + window band ---
+        foreach (int sgn in new[] { -1, 1 })
+        {
+            float x = sgn * (W - 0.02f);
+            Quad(shell, shellMat,
+                new(x, Under, frontZ), new(x, Belt, frontZ),
+                new(x, Belt, L), new(x, Under, L));
+            Quad(shell, glassMat,
+                new(x, Belt + H * 0.02f, frontZ * 0.30f), new(x, Belt + H * 0.02f, L - 0.55f),
+                new(x, Belt + H + (float)b.CabinHeight * 0.78f, cabinRearZ),
+                new(x, Belt + H + (float)b.CabinHeight * 0.78f, cabinFrontZ));
+        }
+
+        // --- front (tapered) + underside ---
+        Quad(shell, shellMat,
+            new(-W, Belt - 0.05f, frontZ), new(W, Belt - 0.05f, frontZ),
+            new(W, noseTipY, frontZ), new(-W, noseTipY, frontZ));
+        Quad(shell, detailMat,
+            new(-W, Under, frontZ), new(W, Under, frontZ),
+            new(W, Under, L), new(-W, Under, L));
+
+        root.AddChild(new MeshInstance3D { Mesh = shell.Commit() });
+
+        // --- nose lower wedge (front bumper) ---
+        var noseTool = new SurfaceTool();
+        noseTool.Begin(Godot.Mesh.PrimitiveType.Triangles);
+        Quad(noseTool, shellMat,
+            new(-W, Belt - 0.34f, frontZ), new(W, Belt - 0.34f, frontZ),
+            new(W, noseTipY - 0.10f, frontZ), new(-W, noseTipY - 0.10f, frontZ));
+        root.AddChild(new MeshInstance3D { Mesh = noseTool.Commit() });
+
+        // --- fender flares over the wheels ---
+        float wb = (float)cfg.Wheels[0].MountLocal.Z, wr = (float)cfg.Wheels[0].Radius;
+        foreach (int sgn in new[] { -1, 1 })
+            foreach (float z in new[] { wb, -wb })
+            {
+                var flare = new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(0.16f, (float)(wr * 0.95), 0.95f) },
+                    Position = new Vector3(sgn * (W + 0.06f), Belt - 0.10f, z),
+                };
+                flare.MaterialOverride = shellMat;
+                root.AddChild(flare);
+            }
+
+        // --- lights, grille, exhaust, mirrors ---
+        var headMat = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.95f, 0.88f), EmissionEnabled = true, Emission = new Color(0.75f, 0.75f, 0.62f) };
+        var visual = new CarVisual
+        {
+            Root = root,
+            Wheels = new Node3D[4],
+            ShellMaterial = shellMat,
+        };
+        foreach (float sx in new[] { -0.58f, 0.58f })
+        {
+            Add(root, new BoxMesh { Size = new Vector3(0.34f, 0.11f, 0.06f) }, headMat, sx, Belt - 0.06f, frontZ - 0.02f);
+            var tailMesh = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.30f, 0.10f, 0.05f) },
+                Position = new Vector3(sx, Belt - 0.10f, L + 0.02f),
+            };
+            var tailMat = new StandardMaterial3D { AlbedoColor = new Color(0.45f, 0.03f, 0.02f), EmissionEnabled = true, Emission = new Color(0.12f, 0.02f, 0.02f) };
+            tailMesh.MaterialOverride = tailMat;
+            visual.TailLights.Add(tailMat);
+            root.AddChild(tailMesh);
+        }
+        Add(root, new BoxMesh { Size = new Vector3(0.9f, 0.16f, 0.08f) }, detailMat, 0f, Belt - 0.22f, frontZ - 0.03f); // grille
+        Add(root, new BoxMesh { Size = new Vector3(1.5f, 0.10f, 0.30f) }, detailMat, 0f, Under + 0.03f, L - 0.05f);      // diffuser
+        foreach (float ex in new[] { -0.42f, 0.42f })
+            Add(root, new CylinderMesh { TopRadius = 0.045f, BottomRadius = 0.045f, Height = 0.10f, RadialSegments = 6 },
+                chromeMat, ex, Under + 0.16f, L - 0.02f);
+        foreach (float msx in new[] { -1f, 1f })
+            Add(root, new BoxMesh { Size = new Vector3(0.05f, 0.09f, 0.05f) }, shellMat, msx * (W + 0.08f), Belt + 0.04f, frontZ + (float)b.NoseLength - 0.3f);
+
+        // ---- fake ambient shadow: dark quad under the car (grounds it without real shadow maps) ----
+        var shadow = new MeshInstance3D
+        {
+            Mesh = new PlaneMesh { Size = new Vector2((float)(b.BodyWidth * 1.5), (float)(b.BodyLength * 1.15)) },
+        };
+        shadow.MaterialOverride = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.02f, 0.02f, 0.03f, 0.5f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+        };
+        shadow.Position = new Vector3(0, -0.5f, 0.1f);
+        root.AddChild(shadow);
+
+        // ---- wheels: tire + rim + spokes + hub, positioned at the mount (Y set by the shell) ----
+        for (int i = 0; i < 4; i++)
+        {
+            var wheel = BuildWheel((float)cfg.Wheels[i].Radius);
+            wheel.Position = new Vector3((float)cfg.Wheels[i].MountLocal.X, (float)cfg.Wheels[i].MountLocal.Y - 0.1f, (float)cfg.Wheels[i].MountLocal.Z);
+            visual.Wheels[i] = wheel;
+            root.AddChild(wheel);
+        }
+        return visual;
+    }
+
+    private static void Add(Node3D parent, Mesh mesh, Material mat, float x, float y, float z)
+    {
+        var m = new MeshInstance3D { Mesh = mesh, Position = new Vector3(x, y, z) };
+        m.MaterialOverride = mat;
+        parent.AddChild(m);
+    }
+
+    private static void Quad(SurfaceTool st, Material mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    {
+        st.SetMaterial(mat);
+        st.SetNormal(Up(a, b, c));
+        st.AddVertex(a); st.AddVertex(b); st.AddVertex(c);
+        st.SetNormal(Up(a, c, d));
+        st.AddVertex(a); st.AddVertex(c); st.AddVertex(d);
+    }
+
+    private static Vector3 Up(Vector3 a, Vector3 b, Vector3 c)
+    {
+        var n = (b - a).Cross(c - a);
+        return n.LengthSquared() < 1e-6f ? Vector3.Up : n.Normalized();
+    }
+
+    /// <summary>Shell material with per-face livery atlas UVs baked into the mesh.</summary>
+    private static StandardMaterial3D ShellMaterial(VehicleConfig cfg, Color paint)
+    {
+        return new StandardMaterial3D
+        {
+            AlbedoColor = Colors.White,
+            AlbedoTexture = LiveryTexture(cfg, paint),
+            Roughness = 0.32f,
+            Metallic = 0.35f,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.NearestWithMipmaps,
+        };
+    }
+
+    /// <summary>Livery atlas: 2x2 (hood | roof / left side | right side) with stripes + roundel.</summary>
+    public static ImageTexture LiveryTexture(VehicleConfig cfg, Color paint)
+    {
+        var b = cfg.Body;
+        const int S = 256;
+        var img = Godot.Image.CreateEmpty(S, S, false, Godot.Image.Format.Rgba8);
+        img.Fill(paint);
+        var stripe = Palette.Hex(b.StripeHex, new Color(0.92f, 0.92f, 0.9f));
+        void Rect(int x0, int y0, int x1, int y1, Color c)
+        {
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++)
+                    if (x >= 0 && x < S && y >= 0 && y < S) img.SetPixel(x, y, c);
+        }
+        if (b.StripeStyle == 1) { Rect(112, 0, 144, 128, stripe); }
+        else if (b.StripeStyle == 2) { Rect(0, 0, 14, 128, stripe); Rect(242, 0, 256, 128, stripe); Rect(120, 0, 136, 128, stripe); }
+
+        if (b.CarNumber > 0)
+        {
+            // roundel in the roof + side quadrants
+            void Roundel(int cx, int cy, int r)
+            {
+                var white = new Color(0.97f, 0.96f, 0.93f);
+                var dark = new Color(0.1f, 0.1f, 0.12f);
+                for (int y = cy - r - 3; y <= cy + r + 3; y++)
+                    for (int x = cx - r - 3; x <= cx + r + 3; x++)
+                    {
+                        if (x < 0 || x >= S || y < 0 || y >= S) continue;
+                        double d = System.Math.Sqrt((x - cx) * (double)(x - cx) + (y - cy) * (double)(y - cy));
+                        if (d < r) img.SetPixel(x, y, white);
+                        else if (d < r + 4) img.SetPixel(x, y, dark);
+                    }
+            }
+            Roundel(128, 64, 30);          // roof quadrant centre
+            Roundel(64, 96, 26);           // left side
+            Roundel(192, 96, 26);          // right side
+        }
+        return ImageTexture.CreateFromImage(img);
+    }
+
+    /// <summary>One wheel: tire + rim + 5 spokes + hub. Rotates about its own X axis.</summary>
+    public static Node3D BuildWheel(float radius)
+    {
+        var root = new Node3D();
+        var tire = new MeshInstance3D
+        {
+            Mesh = new CylinderMesh
+            {
+                TopRadius = radius,
+                BottomRadius = radius,
+                Height = 0.22f,
+                RadialSegments = 14,
+            },
+            RotationDegrees = new Vector3(0, 0, 90),
+        };
+        tire.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.07f, 0.07f, 0.08f), Roughness = 0.92f };
+        root.AddChild(tire);
+
+        var rimMat = new StandardMaterial3D { AlbedoColor = new Color(0.78f, 0.8f, 0.86f), Roughness = 0.28f, Metallic = 0.85f };
+        var rim = new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = radius * 0.66f, BottomRadius = radius * 0.66f, Height = 0.24f, RadialSegments = 10 },
+            RotationDegrees = new Vector3(0, 0, 90),
+        };
+        rim.MaterialOverride = rimMat;
+        root.AddChild(rim);
+
+        for (int s = 0; s < 5; s++)
+        {
+            float ang = s / 5f * Mathf.Tau;
+            var spoke = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.03f, radius * 1.15f, radius * 0.9f) },
+                Position = new Vector3(0f, Mathf.Cos(ang) * radius * 0.42f, Mathf.Sin(ang) * radius * 0.42f),
+                Rotation = new Vector3(0, 0, ang + Mathf.Pi / 2f),
+            };
+            spoke.MaterialOverride = rimMat;
+            root.AddChild(spoke);
+        }
+
+        var hub = new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = radius * 0.2f, BottomRadius = radius * 0.2f, Height = 0.27f, RadialSegments = 8 },
+            RotationDegrees = new Vector3(0, 0, 90),
+        };
+        hub.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.5f, 0.52f, 0.58f), Roughness = 0.35f, Metallic = 0.9f };
+        root.AddChild(hub);
+        return root;
+    }
+}

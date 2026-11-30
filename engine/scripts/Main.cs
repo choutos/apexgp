@@ -404,27 +404,38 @@ public partial class Main : Node3D
 
     private void BuildWorld(Node world)
     {
+        var sky = new Sky
+        {
+            SkyMaterial = new ProceduralSkyMaterial
+            {
+                SkyTopColor = new Color(0.20f, 0.42f, 0.80f),
+                SkyHorizonColor = new Color(0.66f, 0.76f, 0.86f),
+                GroundBottomColor = new Color(0.12f, 0.16f, 0.12f),
+                GroundHorizonColor = new Color(0.60f, 0.70f, 0.60f),
+            },
+        };
         var env = new WorldEnvironment
         {
             Environment = new Godot.Environment
             {
-                BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color(0.35f, 0.52f, 0.72f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.55f, 0.6f, 0.68f),
-                AmbientLightEnergy = 0.55f,
+                BackgroundMode = Godot.Environment.BGMode.Sky,
+                Sky = sky,
+                AmbientLightSource = Godot.Environment.AmbientSource.Sky,
+                AmbientLightColor = new Color(0.75f, 0.8f, 0.9f),
+                AmbientLightEnergy = 0.85f,
                 FogEnabled = true,
-                FogLightColor = new Color(0.62f, 0.71f, 0.82f),
-                FogDensity = 0.0009f,
+                FogLightColor = new Color(0.66f, 0.74f, 0.84f),
+                FogDensity = 0.0008f,
             },
         };
         world.AddChild(env);
 
         var sun = new DirectionalLight3D
         {
-            RotationDegrees = new Vector3(-42f, 35f, 0f),
-            LightEnergy = 1.15f,
-            ShadowEnabled = false,
+            RotationDegrees = new Vector3(-46f, 32f, 0f),
+            LightColor = new Color(1.0f, 0.95f, 0.82f),
+            LightEnergy = 1.25f,
+            ShadowEnabled = true,
         };
         world.AddChild(sun);
 
@@ -432,11 +443,7 @@ public partial class Main : Node3D
         {
             Mesh = new PlaneMesh { Size = new Vector2(900f, 900f) },
         };
-        ground.MaterialOverride = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(0.30f, 0.40f, 0.28f),
-            Roughness = 0.95f,
-        };
+        ground.MaterialOverride = Palette.Grass();
         ground.Position = new Vector3(150f, 0f, -120f);
         world.AddChild(ground);
 
@@ -467,26 +474,37 @@ public partial class Main : Node3D
             Environment = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color(0.055f, 0.065f, 0.09f),
+                BackgroundColor = new Color(0.045f, 0.055f, 0.085f),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.45f, 0.5f, 0.6f),
-                AmbientLightEnergy = 0.4f,
+                AmbientLightColor = new Color(0.5f, 0.55f, 0.65f),
+                AmbientLightEnergy = 0.5f,
             },
         });
 
         var key = new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-55f, 25f, 0f),
-            LightEnergy = 1.3f,
+            LightEnergy = 1.4f,
+            LightColor = new Color(1f, 0.97f, 0.9f),
         };
         vp.AddChild(key);
         var fill = new DirectionalLight3D
         {
-            RotationDegrees = new Vector3(-20f, -140f, 0f),
-            LightEnergy = 0.5f,
-            LightColor = new Color(0.7f, 0.78f, 0.95f),
+            RotationDegrees = new Vector3(-18f, -150f, 0f),
+            LightEnergy = 0.55f,
+            LightColor = new Color(0.6f, 0.72f, 0.95f),
         };
         vp.AddChild(fill);
+        var rim = new SpotLight3D
+        {
+            Position = new Vector3(0f, 5.5f, -4.5f),
+            RotationDegrees = new Vector3(-35f, 0f, 0f),
+            SpotRange = 12f,
+            SpotAngle = 28f,
+            LightEnergy = 2.2f,
+            LightColor = new Color(0.85f, 0.92f, 1f),
+        };
+        vp.AddChild(rim);
 
         // turntable disc + car stage
         _showroomTurntable = new Node3D();
@@ -497,20 +515,28 @@ public partial class Main : Node3D
         };
         disc.MaterialOverride = new StandardMaterial3D
         {
-            AlbedoColor = new Color(0.32f, 0.34f, 0.4f),
-            Roughness = 0.25f,
-            Metallic = 0.6f,
+            AlbedoColor = new Color(0.30f, 0.32f, 0.38f),
+            Roughness = 0.22f,
+            Metallic = 0.65f,
         };
         _showroomTurntable.AddChild(disc);
+        // painted inner platform ring
+        var inner = new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = 2.35f, BottomRadius = 2.35f, Height = 0.03f, RadialSegments = 40 },
+            Position = new Vector3(0, 0.085f, 0),
+        };
+        inner.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.62f, 0.64f, 0.72f), Roughness = 0.35f, Metallic = 0.4f };
+        _showroomTurntable.AddChild(inner);
         vp.AddChild(_showroomTurntable);
 
-        // dark backdrop so the paint reads
+        // gradient backdrop wall (light floor-line glow at the bottom)
         var back = new MeshInstance3D
         {
-            Mesh = new BoxMesh { Size = new Vector3(14f, 6f, 0.3f) },
-            Position = new Vector3(0f, 3f, -5.5f),
+            Mesh = new BoxMesh { Size = new Vector3(16f, 7f, 0.2f) },
+            Position = new Vector3(0f, 3.4f, -5.5f),
         };
-        back.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.10f, 0.11f, 0.15f), Roughness = 1f };
+        back.MaterialOverride = Palette.Gradient(new Color(0.32f, 0.4f, 0.62f), new Color(0.04f, 0.05f, 0.09f));
         vp.AddChild(back);
 
         var cam = new Camera3D

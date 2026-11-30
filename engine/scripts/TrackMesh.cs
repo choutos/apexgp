@@ -3,7 +3,12 @@ using ApexGP.Core;
 
 namespace ApexGP.Game;
 
-/// <summary>Builds the visual track from Core geometry: tarmac, kerbs, start line.</summary>
+/// <summary>
+/// Builds the visual track and its environment from Core geometry: textured
+/// tarmac, kerbs, checkered start line, barriers, gravel run-offs, and
+/// trackside scenery (grandstand, pit building, billboards, light poles,
+/// distant hills, trees).
+/// </summary>
 public static class TrackMesh
 {
     public static Node3D Build(TrackSurface track)
@@ -11,127 +16,112 @@ public static class TrackMesh
         var root = new Node3D { Name = "Track" };
         int n = track.Samples.Length;
         double hw = track.HalfWidth;
+        var asphalt = Palette.Asphalt();
+        var kerbMat = Palette.Kerb();
 
-        // --- tarmac ribbon ---
+        // --- tarmac ribbon (textured, tiled along length) ---
         var road = new SurfaceTool();
         road.Begin(Godot.Mesh.PrimitiveType.Triangles);
-        var roadMat = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(0.24f, 0.24f, 0.26f),
-            Roughness = 0.92f,
-        };
-        road.SetMaterial(roadMat);
+        double v = 0;
         for (int i = 0; i < n; i++)
         {
             int j = (i + 1) % n;
             var s = track.Samples[i];
             var e = track.Samples[j];
-            AddQuad(road,
-                Xy(s, -hw, 0.02f), Xy(s, +hw, 0.02f),
-                Xy(e, +hw, 0.02f), Xy(e, -hw, 0.02f));
+            double seg = System.Math.Sqrt((e.X - s.X) * (e.X - s.X) + (e.Z - s.Z) * (e.Z - s.Z));
+            double v0 = v, v1 = v + seg / 8.0;
+            v = v1;
+            AddQuad(road, asphalt,
+                XyUV(s, -hw, 0.02f, 0, v0), XyUV(s, +hw, 0.02f, 1, v0),
+                XyUV(e, +hw, 0.02f, 1, v1), XyUV(e, -hw, 0.02f, 0, v1));
         }
-        var roadMesh = new MeshInstance3D { Mesh = road.Commit() };
-        root.AddChild(roadMesh);
+        root.AddChild(new MeshInstance3D { Mesh = road.Commit() });
 
-        // --- kerb strips (alternating red/white) both sides ---
-        for (int side = 0; side < 2; side++)
+        // --- kerb strips (textured red/white) both sides ---
+        foreach (int side in new[] { -1, 1 })
         {
-            double inner = side == 0 ? hw * 0.92 : hw * 1.02;
-            double outer = side == 0 ? hw * 1.02 : hw * 1.15;
+            double inner = hw * (side < 0 ? 0.92 : 1.02);
+            double outer = hw * (side < 0 ? 1.02 : 1.15);
             var kerb = new SurfaceTool();
             kerb.Begin(Godot.Mesh.PrimitiveType.Triangles);
+            double kv = 0;
             for (int i = 0; i < n; i++)
             {
                 int j = (i + 1) % n;
                 var s = track.Samples[i];
                 var e = track.Samples[j];
-                bool red = (i / 2) % 2 == 0;
-                kerb.SetColor(side == 0 || red ? new Color(0.85f, 0.1f, 0.08f) : new Color(0.92f, 0.92f, 0.9f));
-                AddQuad(kerb, Xy(s, inner, 0.03f), Xy(s, outer, 0.03f), Xy(e, outer, 0.03f), Xy(e, inner, 0.03f));
+                double seg = System.Math.Sqrt((e.X - s.X) * (e.X - s.X) + (e.Z - s.Z) * (e.Z - s.Z));
+                double v0 = kv, v1 = kv + seg / 4.0;
+                kv = v1;
+                AddQuad(kerb, kerbMat,
+                    XyUV(s, inner, 0.035f, 0, v0), XyUV(s, outer, 0.045f, 1, v0),
+                    XyUV(e, outer, 0.045f, 1, v1), XyUV(e, inner, 0.035f, 0, v1));
             }
-            var kerbMesh = new MeshInstance3D { Mesh = kerb.Commit() };
-            root.AddChild(kerbMesh);
+            root.AddChild(new MeshInstance3D { Mesh = kerb.Commit() });
         }
 
-        // --- start line ---
+        // --- gravel run-offs beyond the kerbs ---
+        var gravel = Palette.Gravel();
+        foreach (int side in new[] { -1, 1 })
+        {
+            var g = new SurfaceTool();
+            g.Begin(Godot.Mesh.PrimitiveType.Triangles);
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                var s = track.Samples[i];
+                var e = track.Samples[j];
+                AddQuad(g, gravel,
+                    XyUV(s, hw * 1.15 * side, 0.02f, 0, i), XyUV(s, hw * 2.4 * side, 0.02f, 1, i),
+                    XyUV(e, hw * 2.4 * side, 0.02f, 1, j), XyUV(e, hw * 1.15 * side, 0.02f, 0, j));
+            }
+            root.AddChild(new MeshInstance3D { Mesh = g.Commit() });
+        }
+
+        // --- checkered start line ---
         var start = track.Samples[0];
         var sl = new SurfaceTool();
         sl.Begin(Godot.Mesh.PrimitiveType.Triangles);
-        sl.SetMaterial(new StandardMaterial3D { AlbedoColor = new Color(0.92f, 0.92f, 0.92f), Roughness = 0.8f });
-        double slw = hw * 0.9, slt = 1.2;
-        AddQuad(sl,
-            P(start, -slw, -slt / 2, 0.04f), P(start, +slw, -slt / 2, 0.04f),
-            P(start, +slw, +slt / 2, 0.04f), P(start, -slw, +slt / 2, 0.04f));
+        double slw = hw * 0.9, slt = 1.4;
+        AddQuad(sl, Palette.Chequer(),
+            P(start, -slw, -slt / 2, 0.045f, 0, 0), P(start, +slw, -slt / 2, 0.045f, 1, 0),
+            P(start, +slw, +slt / 2, 0.045f, 1, 4), P(start, -slw, +slt / 2, 0.045f, 0, 4));
         root.AddChild(new MeshInstance3D { Mesh = sl.Commit() });
 
-        // --- guard rails both sides ---
-        var railMat = new StandardMaterial3D { AlbedoColor = new Color(0.75f, 0.74f, 0.7f), Roughness = 0.6f, Metallic = 0.3f };
+        // --- guard rails (barrier blocks with red/white stripes) ---
         foreach (int side in new[] { -1, 1 })
         {
             var rail = new SurfaceTool();
             rail.Begin(Godot.Mesh.PrimitiveType.Triangles);
-            rail.SetMaterial(railMat);
+            rail.SetMaterial(Palette.Kerb());
             for (int i = 0; i < n; i++)
             {
                 int j = (i + 1) % n;
                 var s0 = track.Samples[i];
                 var s1 = track.Samples[j];
                 double r0 = hw * 1.25 * side, r1 = (hw * 1.25 + 0.35) * side;
-                AddQuad(rail,
-                    Xy(s0, r0, 0.25f), Xy(s0, r1, 0.25f),
-                    Xy(s1, r1, 0.25f), Xy(s1, r0, 0.25f));   // top face
-                AddQuad(rail,
-                    Xy(s0, r1, 0.0f), Xy(s0, r1, 0.25f),
-                    Xy(s1, r1, 0.25f), Xy(s1, r1, 0.0f));    // outer face
+                AddQuad(rail, Palette.Kerb(),
+                    Xy(s0, r0, 0.3f), Xy(s0, r1, 0.3f),
+                    Xy(s1, r1, 0.3f), Xy(s1, r0, 0.3f));
+                AddQuad(rail, Palette.Kerb(),
+                    Xy(s0, r1, 0.0f), Xy(s0, r1, 0.3f),
+                    Xy(s1, r1, 0.3f), Xy(s1, r1, 0.0f));
             }
             root.AddChild(new MeshInstance3D { Mesh = rail.Commit() });
         }
 
-        // --- trees (cones on trunks), scattered along the outside ---
-        var rng = new System.Random(1994);
-        var treeMat = new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.34f, 0.16f), Roughness = 1f };
-        var trunkMat = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.22f, 0.12f) };
-        int trees = System.Math.Max(24, n / 8);
-        for (int t = 0; t < trees; t++)
-        {
-            int i = rng.Next(n);
-            var s = track.Samples[i];
-            double side = rng.NextDouble() > 0.5 ? 1 : -1;
-            double dist = hw + 4.0 + rng.NextDouble() * 9.0;
-            double tx = s.X + s.RightX * dist * side;
-            double tz = s.Z + s.RightZ * dist * side;
-            double scale = 0.8 + rng.NextDouble() * 0.9;
-
-            var tree = new Node3D();
-            var trunk = new MeshInstance3D
-            {
-                Mesh = new CylinderMesh { TopRadius = 0.12f, BottomRadius = 0.16f, Height = 1.1f, RadialSegments = 6 },
-                Position = new Vector3(0, 0.55f * (float)scale, 0),
-                Scale = new Vector3(1, (float)scale, 1),
-            };
-            trunk.MaterialOverride = trunkMat;
-            tree.AddChild(trunk);
-            var crown = new MeshInstance3D
-            {
-                Mesh = new CylinderMesh { TopRadius = 0.0f, BottomRadius = 1.05f, Height = 2.2f, RadialSegments = 6 },
-                Position = new Vector3(0, (1.1f + 1.1f) * (float)scale, 0),
-                Scale = new Vector3((float)scale, (float)scale, (float)scale),
-            };
-            crown.MaterialOverride = treeMat;
-            tree.AddChild(crown);
-            tree.Position = new Vector3((float)tx, 0f, (float)tz);
-            root.AddChild(tree);
-        }
+        // --- trackside scenery ---
+        AddScenery(root, track);
 
         // --- start gantry ---
         var gantry = new Node3D();
-        var pillarMat = new StandardMaterial3D { AlbedoColor = new Color(0.2f, 0.2f, 0.22f), Metallic = 0.4f, Roughness = 0.5f };
+        var pillarMat = new StandardMaterial3D { AlbedoColor = new Color(0.18f, 0.19f, 0.21f), Metallic = 0.4f, Roughness = 0.5f };
         foreach (int side in new[] { -1, 1 })
         {
             var pillar = new MeshInstance3D
             {
-                Mesh = new BoxMesh { Size = new Vector3(0.35f, 5.4f, 0.35f) },
-                Position = new Vector3((float)(start.X + start.RightX * (hw + 1.2) * side), 2.7f,
+                Mesh = new BoxMesh { Size = new Vector3(0.35f, 5.6f, 0.35f) },
+                Position = new Vector3((float)(start.X + start.RightX * (hw + 1.2) * side), 2.8f,
                                        (float)(start.Z + start.RightZ * (hw + 1.2) * side)),
             };
             pillar.MaterialOverride = pillarMat;
@@ -139,28 +129,182 @@ public static class TrackMesh
         }
         var banner = new MeshInstance3D
         {
-            Mesh = new BoxMesh { Size = new Vector3(2.2f * (float)hw, 0.7f, 0.12f) },
-            Position = new Vector3((float)start.X, 5.1f, (float)start.Z),
+            Mesh = new BoxMesh { Size = new Vector3(2.2f * (float)hw, 0.8f, 0.12f) },
+            Position = new Vector3((float)start.X, 5.2f, (float)start.Z),
             Rotation = new Vector3(0, (float)System.Math.Atan2(-start.DirX, -start.DirZ) + Mathf.Pi / 2f, 0),
         };
-        banner.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.85f, 0.15f, 0.12f), Roughness = 0.7f };
+        banner.MaterialOverride = Palette.SponsorBoard(new Color(0.10f, 0.42f, 0.24f), new Color(0.93f, 0.88f, 0.7f), 3);
         gantry.AddChild(banner);
         root.AddChild(gantry);
 
         return root;
     }
 
+    private static void AddScenery(Node3D root, TrackSurface track)
+    {
+        int n = track.Samples.Length;
+        double hw = track.HalfWidth;
+        var start = track.Samples[0];
+
+        // grandstand behind the start straight
+        var stand = new Node3D();
+        var standMat = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.57f, 0.62f), Roughness = 0.8f };
+        for (int step = 0; step < 4; step++)
+        {
+            var row = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(16f, 0.8f, 2.2f) },
+                Position = new Vector3(0f, 0.4f + step * 0.8f, step * 2.0f),
+            };
+            row.MaterialOverride = standMat;
+            stand.AddChild(row);
+        }
+        var roof = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(16.4f, 0.25f, 9.5f) },
+            Position = new Vector3(0f, 4.4f, 3.4f),
+        };
+        roof.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.32f, 0.12f), Roughness = 0.6f };
+        stand.AddChild(roof);
+        stand.Position = new Vector3((float)(start.X + start.RightX * (hw + 10)), 0f,
+                                     (float)(start.Z + start.RightZ * (hw + 10)));
+        root.AddChild(stand);
+
+        // pit building opposite the grandstand
+        var pit = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(18f, 5f, 5f) },
+            Position = new Vector3((float)(start.X - start.RightX * (hw + 9)), 2.5f,
+                                   (float)(start.Z - start.RightZ * (hw + 9))),
+        };
+        pit.MaterialOverride = Palette.PitBuilding(new Color(0.72f, 0.72f, 0.74f));
+        root.AddChild(pit);
+
+        // billboards along the track
+        var rng = new System.Random(2026);
+        Color[] board1 = { new(0.85f, 0.18f, 0.15f), new(0.12f, 0.42f, 0.85f), new(0.95f, 0.75f, 0.1f), new(0.12f, 0.7f, 0.4f) };
+        Color[] board2 = { new(0.95f, 0.95f, 0.9f), new(0.15f, 0.15f, 0.17f), new(0.16f, 0.16f, 0.18f), new(0.92f, 0.92f, 0.9f) };
+        for (int b = 0; b < 6; b++)
+        {
+            int i = (int)((b + 0.5) * n / 6.0) % n;
+            var s = track.Samples[i];
+            double side = b % 2 == 0 ? -1 : 1;
+            double dist = hw + 3.0;
+            var post = new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 0.12f, BottomRadius = 0.12f, Height = 3.2f, RadialSegments = 6 },
+                Position = new Vector3((float)(s.X + s.RightX * dist * side), 1.6f, (float)(s.Z + s.RightZ * dist * side)),
+            };
+            post.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.26f, 0.28f) };
+            root.AddChild(post);
+            var panel = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(3.4f, 1.4f, 0.1f) },
+                Position = new Vector3((float)(s.X + s.RightX * dist * side), 4.0f, (float)(s.Z + s.RightZ * dist * side)),
+                Rotation = new Vector3(0, (float)System.Math.Atan2(-s.DirX, -s.DirZ) + Mathf.Pi / 2f, 0),
+            };
+            panel.MaterialOverride = Palette.SponsorBoard(board1[b % 4], board2[b % 4], b);
+            root.AddChild(panel);
+        }
+
+        // light poles
+        for (int p = 0; p < 8; p++)
+        {
+            int i = (int)((p + 0.2) * n / 8.0) % n;
+            var s = track.Samples[i];
+            double side = p % 2 == 0 ? 1 : -1;
+            var pole = new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 0.07f, BottomRadius = 0.09f, Height = 5f, RadialSegments = 6 },
+                Position = new Vector3((float)(s.X + s.RightX * (hw + 1.8) * side), 2.5f,
+                                       (float)(s.Z + s.RightZ * (hw + 1.8) * side)),
+            };
+            pole.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.62f, 0.63f, 0.66f), Metallic = 0.5f, Roughness = 0.5f };
+            root.AddChild(pole);
+            var head = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.7f, 0.18f, 0.4f) },
+                Position = new Vector3((float)(s.X + s.RightX * (hw + 1.4) * side), 5.0f,
+                                       (float)(s.Z + s.RightZ * (hw + 1.4) * side)),
+            };
+            head.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.93f, 0.8f), EmissionEnabled = true, Emission = new Color(0.7f, 0.68f, 0.5f) };
+            root.AddChild(head);
+        }
+
+        // distant hills (large soft mounds, fogged into the horizon)
+        var hillMat = new StandardMaterial3D { AlbedoColor = new Color(0.30f, 0.40f, 0.34f), Roughness = 1f };
+        for (int h = 0; h < 10; h++)
+        {
+            double ang = h / 10.0 * Mathf.Tau;
+            double dist = 210 + (h % 3) * 55.0;
+            double hx = System.Math.Cos(ang) * dist;
+            double hz = System.Math.Sin(ang) * dist - 120;
+            float scale = 55f + (h % 4) * 16f;
+            var hill = new MeshInstance3D
+            {
+                Mesh = new SphereMesh { Radius = 1f, Height = 0.55f, RadialSegments = 12, Rings = 6 },
+                Position = new Vector3((float)hx, 0f, (float)hz),
+                Scale = new Vector3(scale, scale * 0.42f, scale),
+            };
+            hill.MaterialOverride = hillMat;
+            root.AddChild(hill);
+        }
+
+        // trees with varied sizes (existing cone style, more of them)
+        var treeMat = new StandardMaterial3D { AlbedoColor = new Color(0.14f, 0.36f, 0.17f), Roughness = 1f };
+        var treeMat2 = new StandardMaterial3D { AlbedoColor = new Color(0.19f, 0.42f, 0.14f), Roughness = 1f };
+        var trunkMat = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.22f, 0.12f) };
+        for (int t = 0; t < System.Math.Max(40, n / 4); t++)
+        {
+            int i = rng.Next(n);
+            var s = track.Samples[i];
+            double side = rng.NextDouble() > 0.5 ? 1 : -1;
+            double dist = hw + 5.5 + rng.NextDouble() * 16.0;
+            double tx = s.X + s.RightX * dist * side;
+            double tz = s.Z + s.RightZ * dist * side;
+            double scale = 0.7 + rng.NextDouble() * 1.1;
+
+            var tree = new Node3D();
+            var trunk = new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 0.11f, BottomRadius = 0.15f, Height = 1.0f, RadialSegments = 5 },
+                Position = new Vector3(0, 0.5f * (float)scale, 0),
+                Scale = new Vector3(1, (float)scale, 1),
+            };
+            trunk.MaterialOverride = trunkMat;
+            tree.AddChild(trunk);
+            var crown = new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 0.0f, BottomRadius = 1.05f, Height = 2.4f, RadialSegments = 6 },
+                Position = new Vector3(0, 2.2f * (float)scale, 0),
+                Scale = new Vector3((float)scale, (float)scale, (float)scale),
+            };
+            crown.MaterialOverride = t % 2 == 0 ? treeMat : treeMat2;
+            tree.AddChild(crown);
+            tree.Position = new Vector3((float)tx, 0f, (float)tz);
+            root.AddChild(tree);
+        }
+    }
+
     private static Vector3 Xy(TrackSample s, double lateral, float y)
         => new((float)(s.X + s.RightX * lateral), y, (float)(s.Z + s.RightZ * lateral));
 
-    private static Vector3 P(TrackSample s, double lateral, double along, float y)
+    private static Vector3 XyUV(TrackSample s, double lateral, float y, double u, double v)
+        => new((float)(s.X + s.RightX * lateral), y, (float)(s.Z + s.RightZ * lateral));
+
+    private static Vector3 P(TrackSample s, double lateral, double along, float y, double u, double v)
         => new((float)(s.X + s.RightX * lateral - s.DirX * along), y, (float)(s.Z + s.RightZ * lateral - s.DirZ * along));
 
-    private static void AddQuad(SurfaceTool st, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    private static void AddQuad(SurfaceTool st, Material mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
     {
+        st.SetMaterial(mat);
         st.SetNormal(Vector3.Up);
-        st.AddVertex(a); st.AddVertex(b); st.AddVertex(c);
+        st.SetUV(new Vector2(0, 0)); st.AddVertex(a);
+        st.SetUV(new Vector2(1, 0)); st.AddVertex(b);
+        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
         st.SetNormal(Vector3.Up);
-        st.AddVertex(a); st.AddVertex(c); st.AddVertex(d);
+        st.SetUV(new Vector2(0, 0)); st.AddVertex(a);
+        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
+        st.SetUV(new Vector2(0, 1)); st.AddVertex(d);
     }
 }
