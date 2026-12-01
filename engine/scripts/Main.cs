@@ -465,6 +465,16 @@ public partial class Main : Node3D
 
         _camera = new Camera3D { Fov = 68f, Current = true };
         world.AddChild(_camera);
+
+        // Camera fill light: guarantees the visible side of every car is lit,
+        // whatever direction the sun is coming from (arcade-racer standard).
+        var fill = new DirectionalLight3D
+        {
+            LightColor = new Color(0.85f, 0.9f, 1f),
+            LightEnergy = 0.65f,
+            ShadowEnabled = false,
+        };
+        _camera.AddChild(fill);
     }
 
     // ---------- dealership showroom ----------
