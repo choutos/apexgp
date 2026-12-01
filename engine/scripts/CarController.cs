@@ -17,6 +17,7 @@ public partial class CarController : Node3D
     private readonly float[] _wheelRollAngle = new float[4];
     private MeshInstance3D? _bodyMesh;
     private CarVisual? _visual;
+    public CarVisual? Visual => _visual;
 
     /// <summary>When true, an external RaceController steps this vehicle.</summary>
     public bool ExternalControl { get; set; }

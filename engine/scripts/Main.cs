@@ -101,6 +101,15 @@ public partial class Main : Node3D
         {
             _shotFrames = 45;
             _careerUi.ShowScreen(CareerUi.Screen.Dealership);
+            if (_showroomCar?.Visual != null)
+            {
+                var root = _showroomCar.Visual.Root;
+                int idx = 0;
+                DumpMeshTree(root, "car", ref idx);
+                var tex = _showroomCar.Visual.ShellMaterial.AlbedoTexture;
+                tex.GetImage().SavePng(System.IO.Path.ChangeExtension(_shotPath, ".livery.png"));
+                GD.Print($"APEXGP_SHOT: livery dumped, {tex.GetWidth()}x{tex.GetHeight()}");
+            }
         }
 
         // pause overlay (Esc toggles; SceneTree.Paused stops physics — cars freeze)
@@ -586,6 +595,17 @@ public partial class Main : Node3D
             System.Convert.ToInt32(hex[..2], 16) / 255f,
             System.Convert.ToInt32(hex[2..4], 16) / 255f,
             System.Convert.ToInt32(hex[4..6], 16) / 255f, 1f);
+    }
+
+    private static void DumpMeshTree(Node node, string path, ref int idx)
+    {
+        if (node is MeshInstance3D mi && mi.Mesh != null)
+        {
+            var aabb = mi.GetAabb();
+            GD.Print($"APEXGP_DUMP {path}[{idx}] surfaces={mi.Mesh.GetSurfaceCount()} aabb={aabb} visible={mi.Visible}");
+        }
+        idx++;
+        foreach (var child in node.GetChildren()) DumpMeshTree(child, path, ref idx);
     }
 
     private void UpdateShowroom(double delta)
