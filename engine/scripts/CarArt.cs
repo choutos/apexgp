@@ -170,29 +170,29 @@ public static class CarArt
             Add(root, new BoxMesh { Size = new Vector3(0.05f, 0.06f, 0.04f) }, detailMat, msx * (W + 0.04f), Belt + 0.06f, frontInnerZ + 0.05f);
 
         // ---- fake ambient shadow: soft radial-gradient blob under the car ----
-        var shadowImg = Godot.Image.CreateEmpty(64, 64, false, Godot.Image.Format.Rgba8);
-        for (int y = 0; y < 64; y++)
-            for (int x = 0; x < 64; x++)
+        var shadowImg = Godot.Image.CreateEmpty(96, 96, false, Godot.Image.Format.Rgba8);
+        for (int y = 0; y < 96; y++)
+            for (int x = 0; x < 96; x++)
             {
-                double dx = (x - 31.5) / 31.5, dy = (y - 31.5) / 31.5;
+                double dx = (x - 47.5) / 47.5, dy = (y - 47.5) / 47.5;
                 double d = System.Math.Sqrt(dx * dx + dy * dy);
-                double a = d >= 1.0 ? 0.0 : 0.5 * System.Math.Pow(1.0 - d, 1.6);
+                double a = d >= 1.0 ? 0.0 : 0.85 * System.Math.Pow(1.0 - d, 1.3);
                 shadowImg.SetPixel(x, y, new Color(0, 0, 0, (float)a));
             }
         var shadowTex = ImageTexture.CreateFromImage(shadowImg);
         var shadow = new MeshInstance3D
         {
-            Mesh = new PlaneMesh { Size = new Vector2((float)(b.BodyWidth * 1.9), (float)(b.BodyLength * 1.25)) },
+            Mesh = new PlaneMesh { Size = new Vector2((float)(b.BodyWidth * 2.4), (float)(b.BodyLength * 1.6)) },
         };
         shadow.MaterialOverride = new StandardMaterial3D
         {
-            AlbedoColor = new Color(0.02f, 0.02f, 0.03f, 0.5f),
+            AlbedoColor = new Color(0.01f, 0.01f, 0.02f, 1f),
             AlbedoTexture = shadowTex,
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
             TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
         };
-        shadow.Position = new Vector3(0, -0.5f, 0);
+        shadow.Position = new Vector3(0, -0.52f, -0.4f);
         root.AddChild(shadow);
 
         // ---- wheels: tire + rim + spokes + hub, positioned at the mount (Y set by the shell) ----
