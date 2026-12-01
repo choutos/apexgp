@@ -38,8 +38,14 @@ public static class CarArt
         var glassMat = new StandardMaterial3D
         {
             AlbedoColor = new Color(0.22f, 0.30f, 0.38f),
-            Roughness = 0.25f,
-            Metallic = 0.35f,
+            Roughness = 0.35f,
+            Metallic = 0.15f,
+        };
+        // two-tone roof: same livery paint, darkened — no texture
+        var roofMat = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(paint.R * 0.62f, paint.G * 0.62f, paint.B * 0.62f),
+            Roughness = 0.55f,
         };
         var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
         var chromeMat = new StandardMaterial3D { AlbedoColor = new Color(0.72f, 0.74f, 0.8f), Roughness = 0.3f, Metallic = 0.9f };
@@ -63,7 +69,9 @@ public static class CarArt
         Quad(glassTool, glassMat,
             new(-W * 0.78f, Belt + H * 0.02f, frontInnerZ), new(W * 0.78f, Belt + H * 0.02f, frontInnerZ),
             new(W * 0.6f, roofY + 0.03f, cabinFrontZ), new(-W * 0.6f, roofY + 0.03f, cabinFrontZ));
-        Quad(shell, shellMat,
+        var roofTool = new SurfaceTool();
+        roofTool.Begin(Godot.Mesh.PrimitiveType.Triangles);
+        Quad(roofTool, roofMat,
             new(-W * 0.62f, roofY, cabinFrontZ), new(W * 0.62f, roofY, cabinFrontZ),
             new(W * 0.62f, roofY, cabinRearZ), new(-W * 0.62f, roofY, cabinRearZ));
         Quad(glassTool, glassMat,
@@ -108,6 +116,7 @@ public static class CarArt
         root.AddChild(new MeshInstance3D { Mesh = shell.Commit() });
         root.AddChild(new MeshInstance3D { Mesh = glassTool.Commit() });
         root.AddChild(new MeshInstance3D { Mesh = underTool.Commit() });
+        root.AddChild(new MeshInstance3D { Mesh = roofTool.Commit() });
 
         // --- nose lower wedge (front bumper) ---
         var noseTool = new SurfaceTool();
@@ -158,9 +167,19 @@ public static class CarArt
             Add(root, new CylinderMesh { TopRadius = 0.035f, BottomRadius = 0.035f, Height = 0.09f, RadialSegments = 6 },
                 chromeMat, ex, Under + 0.14f, L - 0.02f);
         foreach (float msx in new[] { -1f, 1f })
-            Add(root, new BoxMesh { Size = new Vector3(0.05f, 0.09f, 0.05f) }, shellMat, msx * (W + 0.08f), Belt + 0.04f, frontZ + (float)b.NoseLength - 0.3f);
+            Add(root, new BoxMesh { Size = new Vector3(0.05f, 0.06f, 0.04f) }, detailMat, msx * (W + 0.04f), Belt + 0.06f, frontInnerZ + 0.05f);
 
-        // ---- fake ambient shadow: dark quad under the car (grounds it without real shadow maps) ----
+        // ---- fake ambient shadow: soft radial-gradient blob under the car ----
+        var shadowImg = Godot.Image.CreateEmpty(64, 64, false, Godot.Image.Format.Rgba8);
+        for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
+            {
+                double dx = (x - 31.5) / 31.5, dy = (y - 31.5) / 31.5;
+                double d = System.Math.Sqrt(dx * dx + dy * dy);
+                double a = d >= 1.0 ? 0.0 : 0.55 * (1.0 - d) * (1.0 - d);
+                shadowImg.SetPixel(x, y, new Color(0, 0, 0, (float)a));
+            }
+        var shadowTex = ImageTexture.CreateFromImage(shadowImg);
         var shadow = new MeshInstance3D
         {
             Mesh = new PlaneMesh { Size = new Vector2((float)(b.BodyWidth * 1.5), (float)(b.BodyLength * 1.15)) },
@@ -168,11 +187,12 @@ public static class CarArt
         shadow.MaterialOverride = new StandardMaterial3D
         {
             AlbedoColor = new Color(0.02f, 0.02f, 0.03f, 0.5f),
+            AlbedoTexture = shadowTex,
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
             TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
         };
-        shadow.Position = new Vector3(0, -0.5f, 0.1f);
+        shadow.Position = new Vector3(0, -0.5f, 0);
         root.AddChild(shadow);
 
         // ---- wheels: tire + rim + spokes + hub, positioned at the mount (Y set by the shell) ----
