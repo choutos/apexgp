@@ -121,10 +121,8 @@ public static class TrackMesh
             var pillar = new MeshInstance3D
             {
                 Mesh = new BoxMesh { Size = new Vector3(0.35f, 5.6f, 0.35f) },
-                // same 40 m offset as the banner, so the structure stands on its posts
-                Position = new Vector3(
-                    (float)(start.X + start.DirX * 40 + start.RightX * (hw + 1.2) * side), 2.8f,
-                    (float)(start.Z + start.DirZ * 40 + start.RightZ * (hw + 1.2) * side)),
+                Position = new Vector3((float)(start.X + start.RightX * (hw + 1.2) * side), 2.8f,
+                                       (float)(start.Z + start.RightZ * (hw + 1.2) * side)),
             };
             pillar.MaterialOverride = pillarMat;
             gantry.AddChild(pillar);
@@ -132,12 +130,12 @@ public static class TrackMesh
         var banner = new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = new Vector3(2.2f * (float)hw, 0.8f, 0.12f) },
-            // 40 m down the straight: keeps the overhead structure out of the chase
-            // camera's close view (it read as a dark beam across the top of frame).
-            Position = new Vector3((float)(start.X + start.DirX * 40), 5.2f, (float)(start.Z + start.DirZ * 40)),
+            Position = new Vector3((float)start.X, 5.2f, (float)start.Z),
             Rotation = new Vector3(0, (float)System.Math.Atan2(-start.DirX, -start.DirZ) + Mathf.Pi / 2f, 0),
         };
-        banner.MaterialOverride = Palette.SponsorBoard(new Color(0.10f, 0.42f, 0.24f), new Color(0.93f, 0.88f, 0.7f), 3);
+        // light board with dark lettering: reads as signage against the sky instead
+        // of a floating dark slab
+        banner.MaterialOverride = Palette.SponsorBoard(new Color(0.88f, 0.86f, 0.76f), new Color(0.15f, 0.16f, 0.2f), 3);
         gantry.AddChild(banner);
         root.AddChild(gantry);
 

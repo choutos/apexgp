@@ -37,16 +37,14 @@ public static class CarArt
         var shellMat = ShellMaterial(cfg, paint);
         var glassMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(0.40f, 0.50f, 0.60f),
-            EmissionEnabled = true,
-            Emission = new Color(0.06f, 0.08f, 0.10f),
+            AlbedoColor = new Color(0.18f, 0.24f, 0.30f),
             Roughness = 0.35f,
             Metallic = 0.15f,
         };
-        // two-tone roof: same livery paint, darkened — no texture
+        // two-tone roof: subtle — a hint darker than the body, never a dark mass
         var roofMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(paint.R * 0.62f, paint.G * 0.62f, paint.B * 0.62f),
+            AlbedoColor = new Color(paint.R * 0.82f, paint.G * 0.82f, paint.B * 0.82f),
             Roughness = 0.55f,
         };
         var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
@@ -84,10 +82,10 @@ public static class CarArt
             new(-W * 0.62f, roofY, cabinFrontZ), new(W * 0.62f, roofY, cabinFrontZ),
             new(W * 0.62f, roofY, cabinRearZ), new(-W * 0.62f, roofY, cabinRearZ));
         Quad(glassTool, glassMat,
-            new(-W * 0.62f, roofY - 0.02f, cabinRearZ), new(W * 0.62f, roofY - 0.02f, cabinRearZ),
-            new(W * 0.72f, Belt + 0.12f, cabinRearZ + 0.55f), new(-W * 0.72f, Belt + 0.12f, cabinRearZ + 0.55f));
+            new(-W * 0.55f, roofY - 0.02f, cabinRearZ), new(W * 0.55f, roofY - 0.02f, cabinRearZ),
+            new(W * 0.60f, Belt + 0.16f, cabinRearZ + 0.45f), new(-W * 0.60f, Belt + 0.16f, cabinRearZ + 0.45f));
         Quad(shell, shellMat,
-            new(-W * 0.72f, Belt + 0.12f, cabinRearZ + 0.55f), new(W * 0.72f, Belt + 0.12f, cabinRearZ + 0.55f),
+            new(-W * 0.60f, Belt + 0.16f, cabinRearZ + 0.45f), new(W * 0.60f, Belt + 0.16f, cabinRearZ + 0.45f),
             new(W * 0.86f, Belt - 0.02f, L - 0.55f), new(-W * 0.86f, Belt - 0.02f, L - 0.55f));
         Quad(shell, shellMat,
             new(-W * 0.84f, Belt - 0.02f, L - 0.55f), new(W * 0.84f, Belt - 0.02f, L - 0.55f),
