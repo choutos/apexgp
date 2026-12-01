@@ -432,11 +432,13 @@ public partial class Main : Node3D
 
         var sun = new DirectionalLight3D
         {
-            RotationDegrees = new Vector3(-46f, 32f, 0f),
-            LightColor = new Color(1.0f, 0.95f, 0.82f),
-            LightEnergy = 1.35f,
+            // Sun from behind-above-left: lights the car's tail (what the chase camera
+            // sees 100% of the time) and throws shadows forward, out of view.
+            RotationDegrees = new Vector3(-48f, 150f, 0f),
+            LightColor = new Color(1.0f, 0.93f, 0.8f),
+            LightEnergy = 1.3f,
             ShadowEnabled = true,
-            ShadowOpacity = 0.5f,
+            ShadowOpacity = 0.4f,
         };
         world.AddChild(sun);
 
