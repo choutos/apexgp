@@ -176,13 +176,13 @@ public static class CarArt
             {
                 double dx = (x - 31.5) / 31.5, dy = (y - 31.5) / 31.5;
                 double d = System.Math.Sqrt(dx * dx + dy * dy);
-                double a = d >= 1.0 ? 0.0 : 0.55 * (1.0 - d) * (1.0 - d);
+                double a = d >= 1.0 ? 0.0 : 0.5 * System.Math.Pow(1.0 - d, 1.6);
                 shadowImg.SetPixel(x, y, new Color(0, 0, 0, (float)a));
             }
         var shadowTex = ImageTexture.CreateFromImage(shadowImg);
         var shadow = new MeshInstance3D
         {
-            Mesh = new PlaneMesh { Size = new Vector2((float)(b.BodyWidth * 1.5), (float)(b.BodyLength * 1.15)) },
+            Mesh = new PlaneMesh { Size = new Vector2((float)(b.BodyWidth * 1.9), (float)(b.BodyLength * 1.25)) },
         };
         shadow.MaterialOverride = new StandardMaterial3D
         {
@@ -190,7 +190,7 @@ public static class CarArt
             AlbedoTexture = shadowTex,
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
         };
         shadow.Position = new Vector3(0, -0.5f, 0);
         root.AddChild(shadow);
