@@ -63,7 +63,7 @@ public static class Palette
         return Textured(Texture(img), 1f);
     }
 
-    /// <summary>Sandy run-off texture (gravel tones).</summary>
+    /// <summary>Sandy run-off texture (subtle gravel tones — must not read as static).</summary>
     public static StandardMaterial3D Gravel()
     {
         const int S = 64;
@@ -72,8 +72,8 @@ public static class Palette
         for (int y = 0; y < S; y++)
             for (int x = 0; x < S; x++)
             {
-                double n = 0.82 + rng.NextDouble() * 0.36;
-                img.SetPixel(x, y, new Color(0.72f * (float)n, 0.62f * (float)n, 0.44f * (float)n));
+                double n = 0.93 + rng.NextDouble() * 0.14;
+                img.SetPixel(x, y, new Color(0.66f * (float)n, 0.58f * (float)n, 0.44f * (float)n));
             }
         return Textured(Texture(img), 1f);
     }

@@ -166,6 +166,17 @@ public static class TrackMesh
         };
         roof.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.32f, 0.12f), Roughness = 0.6f };
         stand.AddChild(roof);
+        // roof support posts
+        foreach (float px in new[] { -7.8f, 7.8f })
+        {
+            var post = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.25f, 4.4f, 0.25f) },
+                Position = new Vector3(px, 2.2f, 0.2f),
+            };
+            post.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.45f, 0.47f, 0.52f), Roughness = 0.6f };
+            stand.AddChild(post);
+        }
         stand.Position = new Vector3((float)(start.X + start.RightX * (hw + 10)), 0f,
                                      (float)(start.Z + start.RightZ * (hw + 10)));
         root.AddChild(stand);
@@ -277,16 +288,18 @@ public static class TrackMesh
             root.AddChild(hill);
         }
 
-        // trees with varied sizes (existing cone style, more of them)
+        // trees with varied sizes — far enough from the racing line AND away from
+        // the grid area so they never clip the chase camera
         var treeMat = new StandardMaterial3D { AlbedoColor = new Color(0.14f, 0.36f, 0.17f), Roughness = 1f };
         var treeMat2 = new StandardMaterial3D { AlbedoColor = new Color(0.19f, 0.42f, 0.14f), Roughness = 1f };
         var trunkMat = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.22f, 0.12f) };
         for (int t = 0; t < System.Math.Max(40, n / 4); t++)
         {
             int i = rng.Next(n);
+            if (i < 10 || i > n - 10) continue; // keep the grid area clear
             var s = track.Samples[i];
             double side = rng.NextDouble() > 0.5 ? 1 : -1;
-            double dist = hw + 5.5 + rng.NextDouble() * 16.0;
+            double dist = hw + 9.0 + rng.NextDouble() * 18.0;
             double tx = s.X + s.RightX * dist * side;
             double tz = s.Z + s.RightZ * dist * side;
             double scale = 0.7 + rng.NextDouble() * 1.1;
