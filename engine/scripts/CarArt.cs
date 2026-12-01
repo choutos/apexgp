@@ -186,11 +186,15 @@ public static class CarArt
 
     private static void Quad(SurfaceTool st, Material mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
     {
+        // Double-sided: emit the quad from both windings so panels are visible from
+        // any side regardless of winding — kills a whole class of culling bugs.
         st.SetMaterial(mat);
-        st.SetNormal(Up(a, b, c));
+        var n = Up(a, b, c);
+        st.SetNormal(n);
         st.AddVertex(a); st.AddVertex(b); st.AddVertex(c);
-        st.SetNormal(Up(a, c, d));
         st.AddVertex(a); st.AddVertex(c); st.AddVertex(d);
+        st.AddVertex(a); st.AddVertex(c); st.AddVertex(b);
+        st.AddVertex(a); st.AddVertex(d); st.AddVertex(c);
     }
 
     private static Vector3 Up(Vector3 a, Vector3 b, Vector3 c)
