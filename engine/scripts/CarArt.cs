@@ -48,6 +48,13 @@ public static class CarArt
             Roughness = 0.55f,
         };
         var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
+        var shadowMat = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            VertexColorUseAsAlbedo = true,
+            AlbedoColor = Colors.White,
+        };
         var chromeMat = new StandardMaterial3D { AlbedoColor = new Color(0.72f, 0.74f, 0.8f), Roughness = 0.3f, Metallic = 0.9f };
 
         var shell = new SurfaceTool();
@@ -76,7 +83,10 @@ public static class CarArt
             new(W * 0.62f, roofY, cabinRearZ), new(-W * 0.62f, roofY, cabinRearZ));
         Quad(glassTool, glassMat,
             new(-W * 0.62f, roofY - 0.02f, cabinRearZ), new(W * 0.62f, roofY - 0.02f, cabinRearZ),
-            new(W * 0.82f, Belt, L - 0.55f), new(-W * 0.82f, Belt, L - 0.55f));
+            new(W * 0.72f, Belt + 0.12f, cabinRearZ + 0.55f), new(-W * 0.72f, Belt + 0.12f, cabinRearZ + 0.55f));
+        Quad(shell, shellMat,
+            new(-W * 0.72f, Belt + 0.12f, cabinRearZ + 0.55f), new(W * 0.72f, Belt + 0.12f, cabinRearZ + 0.55f),
+            new(W * 0.86f, Belt - 0.02f, L - 0.55f), new(-W * 0.86f, Belt - 0.02f, L - 0.55f));
         Quad(shell, shellMat,
             new(-W * 0.84f, Belt - 0.02f, L - 0.55f), new(W * 0.84f, Belt - 0.02f, L - 0.55f),
             new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L));
@@ -169,30 +179,29 @@ public static class CarArt
         foreach (float msx in new[] { -1f, 1f })
             Add(root, new BoxMesh { Size = new Vector3(0.05f, 0.06f, 0.04f) }, detailMat, msx * (W + 0.04f), Belt + 0.06f, frontInnerZ + 0.05f);
 
-        // ---- fake ambient shadow: soft radial-gradient blob under the car ----
-        var shadowImg = Godot.Image.CreateEmpty(96, 96, false, Godot.Image.Format.Rgba8);
-        for (int y = 0; y < 96; y++)
-            for (int x = 0; x < 96; x++)
-            {
-                double dx = (x - 47.5) / 47.5, dy = (y - 47.5) / 47.5;
-                double d = System.Math.Sqrt(dx * dx + dy * dy);
-                double a = d >= 1.0 ? 0.0 : 0.9 * System.Math.Pow(1.0 - d, 0.8);
-                shadowImg.SetPixel(x, y, new Color(0, 0, 0, (float)a));
-            }
-        var shadowTex = ImageTexture.CreateFromImage(shadowImg);
-        var shadow = new MeshInstance3D
+        // ---- fake ambient shadow: vertex-colored octagon blob, pinned just above
+        //      the ground (the resting CoG sits ~0.5 above the track plane, so the
+        //      old -0.5 offset ended up below the surface) ----
+        var shadowMesh = new SurfaceTool();
+        shadowMesh.Begin(Godot.Mesh.PrimitiveType.Triangles);
+        float srx = (float)(b.BodyWidth * 0.85f), srz = (float)(b.BodyLength * 0.62f);
+        var rimC = new Color(0, 0, 0, 0f);
+        var midC = new Color(0, 0, 0, 0.9f);
+        for (int i = 0; i < 8; i++)
         {
-            Mesh = new PlaneMesh { Size = new Vector2((float)(b.BodyWidth * 1.6), (float)(b.BodyLength * 1.2)) },
-        };
-        shadow.MaterialOverride = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(0.01f, 0.01f, 0.02f, 1f),
-            AlbedoTexture = shadowTex,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
-        };
-        shadow.Position = new Vector3(0, -0.52f, -0.4f);
+            float a0 = i / 8f * Mathf.Tau, a1 = (i + 1) / 8f * Mathf.Tau;
+            var v0 = new Vector3(Mathf.Cos(a0) * srx, 0f, Mathf.Sin(a0) * srz);
+            var v1 = new Vector3(Mathf.Cos(a1) * srx, 0f, Mathf.Sin(a1) * srz);
+            shadowMesh.SetMaterial(shadowMat);
+            shadowMesh.SetNormal(Vector3.Up); shadowMesh.SetColor(midC);
+            shadowMesh.AddVertex(Vector3.Zero);
+            shadowMesh.SetNormal(Vector3.Up); shadowMesh.SetColor(rimC);
+            shadowMesh.AddVertex(v0);
+            shadowMesh.SetNormal(Vector3.Up); shadowMesh.SetColor(rimC);
+            shadowMesh.AddVertex(v1);
+        }
+        var shadow = new MeshInstance3D { Mesh = shadowMesh.Commit() };
+        shadow.Position = new Vector3(0, -0.44f, -0.2f);
         root.AddChild(shadow);
 
         // ---- wheels: tire + rim + spokes + hub, positioned at the mount (Y set by the shell) ----
