@@ -93,15 +93,18 @@ public static class CarArt
         Quad(shell, shellMat,
             new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L),
             new(-W * 0.9f, Belt - 0.02f, L - 0.55f), new(W * 0.9f, Belt - 0.02f, L - 0.55f));
-        Quad(shell, glassMat,
+        Quad(glassTool, glassMat,
             new(W * 0.9f, Belt - 0.02f, L - 0.55f), new(-W * 0.9f, Belt - 0.02f, L - 0.55f),
             new(-W * 0.84f, Belt - 0.34f, L), new(W * 0.84f, Belt - 0.34f, L));
-        Quad(shell, detailMat,
+        var underTool = new SurfaceTool();
+        underTool.Begin(Godot.Mesh.PrimitiveType.Triangles);
+        Quad(underTool, detailMat,
             new(-W, Under, frontZ), new(W, Under, frontZ),
             new(W, Under, L), new(-W, Under, L));
 
         root.AddChild(new MeshInstance3D { Mesh = shell.Commit() });
         root.AddChild(new MeshInstance3D { Mesh = glassTool.Commit() });
+        root.AddChild(new MeshInstance3D { Mesh = underTool.Commit() });
 
         // --- nose lower wedge (front bumper) ---
         var noseTool = new SurfaceTool();
@@ -195,12 +198,23 @@ public static class CarArt
         st.SetMaterial(mat);
         var n = Up(a, b, c);
         var nf = -n;
-        st.SetNormal(n);
-        st.AddVertex(a); st.AddVertex(b); st.AddVertex(c);
-        st.AddVertex(a); st.AddVertex(c); st.AddVertex(d);
-        st.SetNormal(nf);
-        st.AddVertex(a); st.AddVertex(c); st.AddVertex(b);
-        st.AddVertex(a); st.AddVertex(d); st.AddVertex(c);
+        st.SetNormal(n); st.SetUV(new Vector2(0, 0));
+        st.AddVertex(a);
+        st.SetUV(new Vector2(1, 0)); st.AddVertex(b);
+        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
+        st.SetUV(new Vector2(0, 1)); st.AddVertex(d);
+        st.SetNormal(n); st.SetUV(new Vector2(0, 0));
+        st.AddVertex(a);
+        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
+        st.SetUV(new Vector2(1, 0)); st.AddVertex(b);
+        st.SetNormal(nf); st.SetUV(new Vector2(0, 0));
+        st.AddVertex(a);
+        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
+        st.SetUV(new Vector2(1, 0)); st.AddVertex(b);
+        st.SetNormal(nf); st.SetUV(new Vector2(0, 0));
+        st.AddVertex(a);
+        st.SetUV(new Vector2(0, 1)); st.AddVertex(d);
+        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
     }
 
     private static Vector3 Up(Vector3 a, Vector3 b, Vector3 c)

@@ -130,7 +130,9 @@ public static class TrackMesh
         var banner = new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = new Vector3(2.2f * (float)hw, 0.8f, 0.12f) },
-            Position = new Vector3((float)start.X, 5.2f, (float)start.Z),
+            // 40 m down the straight: keeps the overhead structure out of the chase
+            // camera's close view (it read as a dark beam across the top of frame).
+            Position = new Vector3((float)(start.X + start.DirX * 40), 5.2f, (float)(start.Z + start.DirZ * 40)),
             Rotation = new Vector3(0, (float)System.Math.Atan2(-start.DirX, -start.DirZ) + Mathf.Pi / 2f, 0),
         };
         banner.MaterialOverride = Palette.SponsorBoard(new Color(0.10f, 0.42f, 0.24f), new Color(0.93f, 0.88f, 0.7f), 3);
