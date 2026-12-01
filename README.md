@@ -20,7 +20,7 @@ title are referenced, derived from, or shipped with this project.
 4. **Vertical slice discipline.** Driving feel outranks content volume until
    the feel is right.
 
-## Current state (v0.6 "Art Overhaul")
+## Current state (v0.6.1 "Art Overhaul II")
 
 - **Simulation core** (`src/ApexGP.Core`, pure C#): 6-DOF chassis, Pacejka tire
   model with load sensitivity and combined-slip ellipse, independent
