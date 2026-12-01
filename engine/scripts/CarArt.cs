@@ -41,10 +41,10 @@ public static class CarArt
             Roughness = 0.35f,
             Metallic = 0.15f,
         };
-        // two-tone roof: subtle — a hint darker than the body, never a dark mass
+        // two-tone roof: pale rally-white — reads clean from above instead of a dark hole
         var roofMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(paint.R * 0.82f, paint.G * 0.82f, paint.B * 0.82f),
+            AlbedoColor = new Color(0.88f, 0.88f, 0.86f),
             Roughness = 0.55f,
         };
         var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
@@ -91,7 +91,7 @@ public static class CarArt
             new(-W * 0.84f, Belt - 0.02f, L - 0.55f), new(W * 0.84f, Belt - 0.02f, L - 0.55f),
             new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L));
 
-        // --- sides (left/right) with beltline step + window band ---
+        // --- sides (left/right): shell lower, window band, body-colored upper cabin ---
         foreach (int sgn in new[] { -1, 1 })
         {
             float x = sgn * (W - 0.02f);
@@ -99,9 +99,14 @@ public static class CarArt
                 new(x, Under, frontZ), new(x, Belt, frontZ),
                 new(x, Belt, L), new(x, Under, L));
             Quad(glassTool, glassMat,
-                new(x, Belt + H * 0.08f, frontInnerZ + 0.05f), new(x, Belt + H * 0.08f, cabinRearZ),
-                new(x, Belt + H + (float)b.CabinHeight * 0.55f, cabinRearZ),
-                new(x, Belt + H + (float)b.CabinHeight * 0.55f, frontInnerZ + 0.05f));
+                new(x, Belt + H * 0.15f, frontInnerZ + 0.05f), new(x, Belt + H * 0.15f, cabinRearZ),
+                new(x, Belt + H * 0.52f, cabinRearZ),
+                new(x, Belt + H * 0.52f, frontInnerZ + 0.05f));
+            // painted C-pillar / upper cabin side above the window band
+            Quad(shell, shellMat,
+                new(x, Belt + H * 0.52f, frontInnerZ + 0.05f), new(x, Belt + H * 0.52f, cabinRearZ),
+                new(x, roofY, cabinRearZ),
+                new(x, roofY, cabinFrontZ));
         }
 
         // --- front (tapered), full rear panel, rear glass, underside ---
