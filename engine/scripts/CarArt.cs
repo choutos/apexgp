@@ -176,13 +176,13 @@ public static class CarArt
             {
                 double dx = (x - 47.5) / 47.5, dy = (y - 47.5) / 47.5;
                 double d = System.Math.Sqrt(dx * dx + dy * dy);
-                double a = d >= 1.0 ? 0.0 : 0.85 * System.Math.Pow(1.0 - d, 1.3);
+                double a = d >= 1.0 ? 0.0 : 0.9 * System.Math.Pow(1.0 - d, 0.8);
                 shadowImg.SetPixel(x, y, new Color(0, 0, 0, (float)a));
             }
         var shadowTex = ImageTexture.CreateFromImage(shadowImg);
         var shadow = new MeshInstance3D
         {
-            Mesh = new PlaneMesh { Size = new Vector2((float)(b.BodyWidth * 2.4), (float)(b.BodyLength * 1.6)) },
+            Mesh = new PlaneMesh { Size = new Vector2((float)(b.BodyWidth * 1.6), (float)(b.BodyLength * 1.2)) },
         };
         shadow.MaterialOverride = new StandardMaterial3D
         {
@@ -215,12 +215,13 @@ public static class CarArt
 
     private static void Quad(SurfaceTool st, Material mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
     {
-        // Double-sided: emit the quad from both windings so panels are visible from
-        // any side regardless of winding. The backface gets the flipped normal so
-        // both sides receive proper diffuse lighting.
+        // Double-sided: the back copy is offset 3 mm along -n so the two copies never
+        // share depth (coplanar z-fighting read as a "crumpled" glitch). Whichever
+        // copy faces the camera is the one lit with a normal pointing at the camera.
         st.SetMaterial(mat);
         var n = Up(a, b, c);
         var nf = -n;
+        var eps = n * 0.003f;
         st.SetNormal(n); st.SetUV(new Vector2(0, 0));
         st.AddVertex(a);
         st.SetUV(new Vector2(1, 0)); st.AddVertex(b);
@@ -231,13 +232,13 @@ public static class CarArt
         st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
         st.SetUV(new Vector2(1, 0)); st.AddVertex(b);
         st.SetNormal(nf); st.SetUV(new Vector2(0, 0));
-        st.AddVertex(a);
-        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
-        st.SetUV(new Vector2(1, 0)); st.AddVertex(b);
+        st.AddVertex(a - eps);
+        st.SetUV(new Vector2(1, 1)); st.AddVertex(c - eps);
+        st.SetUV(new Vector2(1, 0)); st.AddVertex(b - eps);
         st.SetNormal(nf); st.SetUV(new Vector2(0, 0));
-        st.AddVertex(a);
-        st.SetUV(new Vector2(0, 1)); st.AddVertex(d);
-        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
+        st.AddVertex(a - eps);
+        st.SetUV(new Vector2(0, 1)); st.AddVertex(d - eps);
+        st.SetUV(new Vector2(1, 1)); st.AddVertex(c - eps);
     }
 
     private static Vector3 Up(Vector3 a, Vector3 b, Vector3 c)
