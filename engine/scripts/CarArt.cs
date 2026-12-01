@@ -37,8 +37,8 @@ public static class CarArt
         var shellMat = ShellMaterial(cfg, paint);
         var glassMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(0.30f, 0.42f, 0.55f),
-            Roughness = 0.15f,
+            AlbedoColor = new Color(0.38f, 0.52f, 0.66f),
+            Roughness = 0.18f,
             Metallic = 0.1f,
         };
         var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
@@ -84,10 +84,16 @@ public static class CarArt
                 new(x, Belt + H + (float)b.CabinHeight * 0.78f, cabinFrontZ));
         }
 
-        // --- front (tapered) + underside ---
+        // --- front (tapered), rear face + rear glass (winding faces backward), underside ---
         Quad(shell, shellMat,
             new(-W, Belt - 0.05f, frontZ), new(W, Belt - 0.05f, frontZ),
             new(W, noseTipY, frontZ), new(-W, noseTipY, frontZ));
+        Quad(shell, shellMat,
+            new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L),
+            new(-W * 0.9f, Belt - 0.02f, L - 0.55f), new(W * 0.9f, Belt - 0.02f, L - 0.55f));
+        Quad(shell, glassMat,
+            new(W * 0.9f, Belt - 0.02f, L - 0.55f), new(-W * 0.9f, Belt - 0.02f, L - 0.55f),
+            new(-W * 0.84f, Belt - 0.34f, L), new(W * 0.84f, Belt - 0.34f, L));
         Quad(shell, detailMat,
             new(-W, Under, frontZ), new(W, Under, frontZ),
             new(W, Under, L), new(-W, Under, L));
