@@ -46,6 +46,8 @@ public static class CarArt
 
         var shell = new SurfaceTool();
         shell.Begin(Godot.Mesh.PrimitiveType.Triangles);
+        var glassTool = new SurfaceTool();
+        glassTool.Begin(Godot.Mesh.PrimitiveType.Triangles);
 
         // z profile (front -L .. +L)
         float noseTipY = Belt - (float)b.NoseDrop;
@@ -72,8 +74,6 @@ public static class CarArt
             new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L));
 
         // --- sides (left/right) with beltline step + window band ---
-        var glassTool = new SurfaceTool();
-        glassTool.Begin(Godot.Mesh.PrimitiveType.Triangles);
         foreach (int sgn in new[] { -1, 1 })
         {
             float x = sgn * (W - 0.02f);
