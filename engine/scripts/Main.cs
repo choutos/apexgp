@@ -441,9 +441,10 @@ public partial class Main : Node3D
 
         var sun = new DirectionalLight3D
         {
-            // Sun from behind-above-left: lights the car's tail (what the chase camera
-            // sees 100% of the time) and throws shadows forward, out of view.
-            RotationDegrees = new Vector3(-48f, 150f, 0f),
+            // Sun above and behind the player: its light travels toward -Z (forward),
+            // illuminating the car's tail — the surface the chase camera sees 100% of
+            // the time — and throwing shadows ahead, out of view.
+            RotationDegrees = new Vector3(-50f, 18f, 0f),
             LightColor = new Color(1.0f, 0.93f, 0.8f),
             LightEnergy = 1.3f,
             ShadowEnabled = true,

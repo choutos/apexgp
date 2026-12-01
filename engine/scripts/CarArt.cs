@@ -68,7 +68,7 @@ public static class CarArt
             new(W * 0.62f, roofY, cabinRearZ), new(-W * 0.62f, roofY, cabinRearZ));
         Quad(glassTool, glassMat,
             new(-W * 0.62f, roofY - 0.02f, cabinRearZ), new(W * 0.62f, roofY - 0.02f, cabinRearZ),
-            new(W * 0.82f, Belt - 0.02f, L - 0.55f), new(-W * 0.82f, Belt - 0.02f, L - 0.55f));
+            new(W * 0.82f, Belt, L - 0.55f), new(-W * 0.82f, Belt, L - 0.55f));
         Quad(shell, shellMat,
             new(-W * 0.84f, Belt - 0.02f, L - 0.55f), new(W * 0.84f, Belt - 0.02f, L - 0.55f),
             new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L));
