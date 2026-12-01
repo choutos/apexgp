@@ -37,9 +37,9 @@ public static class CarArt
         var shellMat = ShellMaterial(cfg, paint);
         var glassMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(0.38f, 0.52f, 0.66f),
-            Roughness = 0.18f,
-            Metallic = 0.1f,
+            AlbedoColor = new Color(0.22f, 0.30f, 0.38f),
+            Roughness = 0.25f,
+            Metallic = 0.35f,
         };
         var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
         var chromeMat = new StandardMaterial3D { AlbedoColor = new Color(0.72f, 0.74f, 0.8f), Roughness = 0.3f, Metallic = 0.9f };
@@ -61,7 +61,7 @@ public static class CarArt
             new(-W * 0.86f, Belt - 0.04f, frontInnerZ), new(W * 0.86f, Belt - 0.04f, frontInnerZ),
             new(W * 0.8f, Belt, frontZ * 0.35f), new(-W * 0.8f, Belt, frontZ * 0.35f));
         Quad(glassTool, glassMat,
-            new(-W * 0.78f, Belt + H * 0.02f, frontZ * 0.32f), new(W * 0.78f, Belt + H * 0.02f, frontZ * 0.32f),
+            new(-W * 0.78f, Belt + H * 0.02f, frontInnerZ), new(W * 0.78f, Belt + H * 0.02f, frontInnerZ),
             new(W * 0.6f, roofY + 0.03f, cabinFrontZ), new(-W * 0.6f, roofY + 0.03f, cabinFrontZ));
         Quad(shell, shellMat,
             new(-W * 0.62f, roofY, cabinFrontZ), new(W * 0.62f, roofY, cabinFrontZ),
@@ -81,15 +81,18 @@ public static class CarArt
                 new(x, Under, frontZ), new(x, Belt, frontZ),
                 new(x, Belt, L), new(x, Under, L));
             Quad(glassTool, glassMat,
-                new(x, Belt + H * 0.02f, frontZ * 0.30f), new(x, Belt + H * 0.02f, L - 0.55f),
-                new(x, Belt + H + (float)b.CabinHeight * 0.78f, cabinRearZ),
-                new(x, Belt + H + (float)b.CabinHeight * 0.78f, cabinFrontZ));
+                new(x, Belt + H * 0.08f, frontInnerZ + 0.05f), new(x, Belt + H * 0.08f, cabinRearZ),
+                new(x, Belt + H + (float)b.CabinHeight * 0.55f, cabinRearZ),
+                new(x, Belt + H + (float)b.CabinHeight * 0.55f, frontInnerZ + 0.05f));
         }
 
-        // --- front (tapered), rear face + rear glass (winding faces backward), underside ---
+        // --- front (tapered), full rear panel, rear glass, underside ---
         Quad(shell, shellMat,
             new(-W, Belt - 0.05f, frontZ), new(W, Belt - 0.05f, frontZ),
             new(W, noseTipY, frontZ), new(-W, noseTipY, frontZ));
+        Quad(shell, shellMat,
+            new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L),
+            new(-W * 0.9f, Under, L), new(W * 0.9f, Under, L));
         Quad(shell, shellMat,
             new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L),
             new(-W * 0.9f, Belt - 0.02f, L - 0.55f), new(W * 0.9f, Belt - 0.02f, L - 0.55f));
@@ -250,8 +253,9 @@ public static class CarArt
                 for (int x = x0; x < x1; x++)
                     if (x >= 0 && x < S && y >= 0 && y < S) img.SetPixel(x, y, c);
         }
-        if (b.StripeStyle == 1) { Rect(96, 0, 122, 128, stripe); Rect(134, 0, 160, 128, stripe); }
-        else if (b.StripeStyle == 2) { Rect(0, 0, 14, 128, stripe); Rect(242, 0, 256, 128, stripe); Rect(120, 0, 136, 128, stripe); }
+        // Style 1: twin lengthwise racing stripes (horizontal bands = along the car).
+        if (b.StripeStyle == 1) { Rect(0, 14, 256, 38, stripe); Rect(0, 52, 256, 76, stripe); }
+        else if (b.StripeStyle == 2) { Rect(0, 52, 256, 78, stripe); Rect(0, 0, 14, 128, stripe); Rect(242, 0, 256, 128, stripe); }
 
         if (b.CarNumber > 0)
         {

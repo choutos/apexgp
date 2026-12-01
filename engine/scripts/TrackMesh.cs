@@ -121,8 +121,10 @@ public static class TrackMesh
             var pillar = new MeshInstance3D
             {
                 Mesh = new BoxMesh { Size = new Vector3(0.35f, 5.6f, 0.35f) },
-                Position = new Vector3((float)(start.X + start.RightX * (hw + 1.2) * side), 2.8f,
-                                       (float)(start.Z + start.RightZ * (hw + 1.2) * side)),
+                // same 40 m offset as the banner, so the structure stands on its posts
+                Position = new Vector3(
+                    (float)(start.X + start.DirX * 40 + start.RightX * (hw + 1.2) * side), 2.8f,
+                    (float)(start.Z + start.DirZ * 40 + start.RightZ * (hw + 1.2) * side)),
             };
             pillar.MaterialOverride = pillarMat;
             gantry.AddChild(pillar);
