@@ -37,9 +37,9 @@ public static class CarArt
         var shellMat = ShellMaterial(cfg, paint);
         var glassMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(0.16f, 0.24f, 0.34f),
-            Roughness = 0.08f,
-            Metallic = 0.25f,
+            AlbedoColor = new Color(0.30f, 0.42f, 0.55f),
+            Roughness = 0.15f,
+            Metallic = 0.1f,
         };
         var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
         var chromeMat = new StandardMaterial3D { AlbedoColor = new Color(0.72f, 0.74f, 0.8f), Roughness = 0.3f, Metallic = 0.9f };

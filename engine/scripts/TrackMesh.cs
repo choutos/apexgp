@@ -190,7 +190,7 @@ public static class TrackMesh
             var s = track.Samples[i];
             double side = b % 2 == 0 ? -1 : 1;
             double dist = hw + 4.5;
-            float yaw = (float)System.Math.Atan2(-s.DirX, -s.DirZ) + Mathf.Pi / 2f;
+            float yaw = (float)System.Math.Atan2(-s.DirX, -s.DirZ) + Mathf.Pi / 2f + 0.9f;
             float cx = (float)(s.X + s.RightX * dist * side), cz = (float)(s.Z + s.RightZ * dist * side);
             foreach (float px in new[] { -2.4f, 2.4f })
             {
