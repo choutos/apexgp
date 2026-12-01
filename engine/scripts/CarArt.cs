@@ -58,13 +58,13 @@ public static class CarArt
         Quad(shell, shellMat,
             new(-W * 0.86f, Belt - 0.04f, frontInnerZ), new(W * 0.86f, Belt - 0.04f, frontInnerZ),
             new(W * 0.8f, Belt, frontZ * 0.35f), new(-W * 0.8f, Belt, frontZ * 0.35f));
-        Quad(shell, glassMat,
+        Quad(glassTool, glassMat,
             new(-W * 0.78f, Belt + H * 0.02f, frontZ * 0.32f), new(W * 0.78f, Belt + H * 0.02f, frontZ * 0.32f),
             new(W * 0.6f, roofY + 0.03f, cabinFrontZ), new(-W * 0.6f, roofY + 0.03f, cabinFrontZ));
         Quad(shell, shellMat,
             new(-W * 0.62f, roofY, cabinFrontZ), new(W * 0.62f, roofY, cabinFrontZ),
             new(W * 0.62f, roofY, cabinRearZ), new(-W * 0.62f, roofY, cabinRearZ));
-        Quad(shell, glassMat,
+        Quad(glassTool, glassMat,
             new(-W * 0.62f, roofY - 0.02f, cabinRearZ), new(W * 0.62f, roofY - 0.02f, cabinRearZ),
             new(W * 0.82f, Belt - 0.02f, L - 0.55f), new(-W * 0.82f, Belt - 0.02f, L - 0.55f));
         Quad(shell, shellMat,
@@ -72,13 +72,15 @@ public static class CarArt
             new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L));
 
         // --- sides (left/right) with beltline step + window band ---
+        var glassTool = new SurfaceTool();
+        glassTool.Begin(Godot.Mesh.PrimitiveType.Triangles);
         foreach (int sgn in new[] { -1, 1 })
         {
             float x = sgn * (W - 0.02f);
             Quad(shell, shellMat,
                 new(x, Under, frontZ), new(x, Belt, frontZ),
                 new(x, Belt, L), new(x, Under, L));
-            Quad(shell, glassMat,
+            Quad(glassTool, glassMat,
                 new(x, Belt + H * 0.02f, frontZ * 0.30f), new(x, Belt + H * 0.02f, L - 0.55f),
                 new(x, Belt + H + (float)b.CabinHeight * 0.78f, cabinRearZ),
                 new(x, Belt + H + (float)b.CabinHeight * 0.78f, cabinFrontZ));
@@ -99,6 +101,7 @@ public static class CarArt
             new(W, Under, L), new(-W, Under, L));
 
         root.AddChild(new MeshInstance3D { Mesh = shell.Commit() });
+        root.AddChild(new MeshInstance3D { Mesh = glassTool.Commit() });
 
         // --- nose lower wedge (front bumper) ---
         var noseTool = new SurfaceTool();
@@ -233,7 +236,7 @@ public static class CarArt
                 for (int x = x0; x < x1; x++)
                     if (x >= 0 && x < S && y >= 0 && y < S) img.SetPixel(x, y, c);
         }
-        if (b.StripeStyle == 1) { Rect(112, 0, 144, 128, stripe); }
+        if (b.StripeStyle == 1) { Rect(96, 0, 122, 128, stripe); Rect(134, 0, 160, 128, stripe); }
         else if (b.StripeStyle == 2) { Rect(0, 0, 14, 128, stripe); Rect(242, 0, 256, 128, stripe); Rect(120, 0, 136, 128, stripe); }
 
         if (b.CarNumber > 0)
