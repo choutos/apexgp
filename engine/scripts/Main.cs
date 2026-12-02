@@ -258,7 +258,7 @@ public partial class Main : Node3D
         if (_licenceRun != null && _licenceCar != null)
         {
             // human-driven licence test
-            _player.PollInput();
+            _player.PollInput(delta);
             _licenceCar.Throttle = _player.ThrottleInput;
             _licenceCar.Brake = _player.BrakeInput;
             _licenceCar.SteerInput = _player.SteerInput;
@@ -286,7 +286,7 @@ public partial class Main : Node3D
 
         if (_race.Phase is RacePhase.Formation or RacePhase.Racing)
         {
-            _player.PollInput();
+            _player.PollInput(delta);
             _race.Step(delta, (_player.ThrottleInput, _player.BrakeInput, _player.SteerInput));
             _replay?.Capture(_race, _race.Time);
         }
@@ -407,6 +407,13 @@ public partial class Main : Node3D
         var k = 1f - Mathf.Exp((float)-(6.0 * delta));
         _camera.GlobalPosition = _camera.GlobalPosition.Lerp(target, k);
         _camera.LookAt(carPos + Vector3.Up * 0.9f, Vector3.Up);
+
+        // Sense of speed: FOV stretches with velocity (GT-style), pulled wider under
+        // throttle. Speed is read off the player vehicle when the chase follows it.
+        double kmh = follow is CarController cc ? cc.Kmh : 0.0;
+        double thr = follow is CarController c2 ? c2.ThrottleInput : 0.0;
+        float fovTarget = (float)(66.0 + System.Math.Clamp(kmh / 240.0, 0.0, 1.0) * 10.0 + thr * 2.0);
+        _camera.Fov = (float)(_camera.Fov + (fovTarget - _camera.Fov) * System.Math.Min(1.0, 4.0 * delta));
     }
 
     // ---------- world ----------

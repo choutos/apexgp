@@ -61,7 +61,11 @@ public sealed class TrackSurface : ITrackSurface
         int n = pts.Count;
         if (n < 3) throw new ArgumentException("track needs at least 3 control points");
 
-        // Dense Catmull-Rom sampling of the closed loop.
+        // Dense sampling of the closed loop. Tangent MAGNITUDES are normalised
+        // (unit-direction Hermite): classic Catmull-Rom tangents scale with the
+        // neighbour distance, so a 200 m straight next to a 30 m corner produces a
+        // huge tangent that overshoots into knots at the lap seam. With unit
+        // tangents every segment behaves like a clean arc.
         var raw = new List<(double x, double z)>();
         for (int i = 0; i < n; i++)
         {
@@ -69,13 +73,17 @@ public sealed class TrackSurface : ITrackSurface
             var p1 = pts[i];
             var p2 = pts[(i + 1) % n];
             var p3 = pts[(i + 2) % n];
+            var d1 = new Vector2(p2.X - p0.X, p2.Y - p0.Y);
+            if (d1.LengthSquared() > 0) d1 = Vector2.Normalize(d1);
+            var d2 = new Vector2(p3.X - p1.X, p3.Y - p1.Y);
+            if (d2.LengthSquared() > 0) d2 = Vector2.Normalize(d2);
             // approx segment length to pick a subdivision count
             double segLen = (float)Vector2.Distance(p1, p2);
             int sub = System.Math.Max(2, (int)(segLen / SampleSpacing));
             for (int j = 0; j < sub; j++)
             {
                 double u = (double)j / sub;
-                raw.Add(CatmullRom(p0, p1, p2, p3, u));
+                raw.Add(Hermite(p1, p2, d1, d2, u));
             }
         }
 
@@ -146,18 +154,15 @@ public sealed class TrackSurface : ITrackSurface
                      samples[i].Z + samples[i].RightZ * t.RacingOffset[i]);
 
         var vlim = new double[count];
-        const double aLatLimit = 8.0, aBrake = 9.0;
+        const double aLatLimit = 11.0, aBrake = 10.0;
         double stepM = t.TotalLength / count;
+        // Speed profile from the CENTRELINE curvature: the racing line tightens the
+        // apex, but its offsets (smoothed across the lap seam) can kink at the
+        // closure — producing a sub-25 km/h blob exactly at the start line. The
+        // centreline is geometrically identical for braking purposes and stable.
         for (int i = 0; i < count; i++)
         {
-            var p0 = rp[(i - 1 + count) % count];
-            var p1 = rp[i];
-            var p2 = rp[(i + 1) % count];
-            double a1x = p1.x - p0.x, a1z = p1.z - p0.z;
-            double a2x = p2.x - p1.x, a2z = p2.z - p1.z;
-            double l1 = System.Math.Sqrt(a1x * a1x + a1z * a1z), l2 = System.Math.Sqrt(a2x * a2x + a2z * a2z);
-            double cross = (a1x * a2z - a1z * a2x) / (l1 * l2 + 1e-9);
-            double k = System.Math.Abs(2 * System.Math.Asin(System.Math.Clamp(cross, -1, 1)) / (l1 + l2));
+            double k = System.Math.Abs(t.Samples[i].Curvature);
             vlim[i] = System.Math.Min(System.Math.Sqrt(aLatLimit / System.Math.Max(k, 1e-4)), 75.0);
         }
         for (int pass = 0; pass < 2; pass++)
@@ -171,11 +176,13 @@ public sealed class TrackSurface : ITrackSurface
         return t;
     }
 
-    private static (double x, double z) CatmullRom(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, double u)
+    private static (double x, double z) Hermite(Vector2 a, Vector2 b, Vector2 t1, Vector2 t2, double u)
     {
         double u2 = u * u, u3 = u2 * u;
-        double x = 0.5 * ((2 * p1.X) + (-p0.X + p2.X) * u + (2 * p0.X - 5 * p1.X + 4 * p2.X - p3.X) * u2 + (-p0.X + 3 * p1.X - 3 * p2.X + p3.X) * u3);
-        double z = 0.5 * ((2 * p1.Y) + (-p0.Y + p2.Y) * u + (2 * p0.Y - 5 * p1.Y + 4 * p2.Y - p3.Y) * u2 + (-p0.Y + 3 * p1.Y - 3 * p2.Y + p3.Y) * u3);
+        double h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+        double d = Vector2.Distance(a, b);
+        double x = h00 * a.X + h10 * d * t1.X + h01 * b.X + h11 * d * t2.X;
+        double z = h00 * a.Y + h10 * d * t1.Y + h01 * b.Y + h11 * d * t2.Y;
         return (x, z);
     }
 

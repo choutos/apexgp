@@ -56,10 +56,12 @@ public partial class CarController : Node3D
     public void SetSurface(ITrackSurface surface) => _vehicle.Surface = surface;
 
     /// <summary>Public entry so the shell can feed inputs before the race steps.</summary>
-    public void PollInput() => ReadInput();
+    public void PollInput(double delta) => ReadInput(delta);
 
     /// <summary>0..1. Set directly for tests; otherwise read from input.</summary>
     public double ThrottleInput { get; set; }
+    /// <summary>Current speed in km/h (from the sim), for HUD/camera use.</summary>
+    public double Kmh => Sim?.SpeedKmh ?? 0.0;
     public double BrakeInput { get; set; }
     /// <summary>-1..1, positive = left.</summary>
     public double SteerInput { get; set; }
@@ -106,7 +108,7 @@ public partial class CarController : Node3D
                 LoopEnd = Samples,
                 Data = data,
             },
-            VolumeDb = -20f,
+            VolumeDb = -13f,
         };
         AddChild(_engineSound);
         _engineSound.Play();
@@ -121,7 +123,7 @@ public partial class CarController : Node3D
         double rpm = Sim.EngineRpm;
         double t = System.Math.Clamp(rpm / Sim.Config.Drivetrain.RedlineRpm, 0, 1.2);
         _engineSound.PitchScale = (float)(0.5 + t * 1.9);
-        _engineSound.VolumeDb = (float)(-20 + ThrottleInput * 8 + t * 4);
+        _engineSound.VolumeDb = (float)(-13 + ThrottleInput * 9 + t * 5);
     }
 
     public override void _Ready()
@@ -204,7 +206,7 @@ public partial class CarController : Node3D
             }
         }
 
-        ReadInput();
+        ReadInput(delta);
         var sim = _vehicle;
 
         if (ExternalControl)
@@ -257,8 +259,9 @@ public partial class CarController : Node3D
     }
 
     private double _accum;
+    private double _steerCurrent;
 
-    private void ReadInput()
+    private void ReadInput(double delta)
     {
         if (!UseKeyboard)
             return;
@@ -280,7 +283,14 @@ public partial class CarController : Node3D
 
         ThrottleInput = thr;
         BrakeInput = brk;
-        SteerInput = System.Math.Clamp(steer, -1, 1);
+        double steerTarget = System.Math.Clamp(steer, -1, 1);
+        // Rate-limit keyboard steering: digital keys would otherwise demand an
+        // instant 26° step, which snaps the car sideways. Full lock in ~0.3 s.
+        bool keySteer = Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left) ||
+                        Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right);
+        double steerRate = keySteer ? 3.5 : 8.0;
+        _steerCurrent += System.Math.Clamp(steerTarget - _steerCurrent, -steerRate * delta, steerRate * delta);
+        SteerInput = _steerCurrent;
     }
 
     private void ApplySimToScene(double delta)

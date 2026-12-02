@@ -88,6 +88,7 @@ public static class TrackTests
         double dt = 1.0 / 120.0;
         double tSim = 0;
         int offTrack = 0, steps = 0;
+        bool prevOff = false;
         while (timer.LapsCompleted < 3 && tSim < 260.0)
         {
             bot.Drive(v, dt);
@@ -96,8 +97,14 @@ public static class TrackTests
             tSim += dt;
             steps++;
             var sHere = t.Samples[t.NearestIndex(v.Position.X, v.Position.Z, -1)];
-            if (System.Math.Abs((v.Position.X - sHere.X) * sHere.RightX + (v.Position.Z - sHere.Z) * sHere.RightZ) > t.HalfWidth * 1.2)
-                offTrack++;
+            bool off = System.Math.Abs((v.Position.X - sHere.X) * sHere.RightX + (v.Position.Z - sHere.Z) * sHere.RightZ) > t.HalfWidth * 1.2;
+            if (off && !prevOff)
+            {
+                int si = System.Math.Clamp(t.NearestIndex(v.Position.X, v.Position.Z, -1), 0, t.SpeedTargets.Length - 1);
+                Console.WriteLine($"      OFF@{tSim:F1}s: ({v.Position.X:F0},{v.Position.Z:F0}) s={sHere.S:F0} {v.SpeedKmh:F0} km/h steer={bot.Steer:F2} tgt={t.SpeedTargets[si] * 3.6:F0}");
+            }
+            prevOff = off;
+            if (off) offTrack++;
             if (System.Math.Abs(tSim - System.Math.Round(tSim / 15.0) * 15.0) < dt / 2)
                 Console.WriteLine($"      t={tSim:F0}s: {v.SpeedKmh:F0} km/h (target {t.SpeedTargets[t.NearestIndex(v.Position.X, v.Position.Z, -1)] * 3.6 * bot.SpeedFactor:F0}), s={sHere.S:F0} m, off={offTrack * 100.0 / steps:F1}%");
         }

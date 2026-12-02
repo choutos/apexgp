@@ -22,5 +22,7 @@ public sealed class Wheel
     public double TireFx, TireFy;         // last computed tire forces (wheel frame)
     public Vector3 ForceWorld;
 
-    public Wheel(WheelConfig config) { Config = config; }
+    public Wheel(WheelConfig config) { Config = config; MuBias = config.MuBias; }
+    /// <summary>Per-axle grip bias copied from config (front > 1 rotates the car).</summary>
+    public double MuBias;
 }

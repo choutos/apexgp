@@ -20,6 +20,7 @@ public sealed class WheelConfig
     public double MaxBrakeTorque = 1000;    // Nm
     public bool IsFront;
     public bool IsDriven;
+    public double MuBias = 1.0;             // per-axle grip balance (front > 1 rotates the car)
 }
 
 public sealed class DrivetrainConfig
@@ -31,13 +32,13 @@ public sealed class DrivetrainConfig
     public double IdleRpm = 800;
     public double RedlineRpm = 7800;
     public double ShiftUpRpm = 6900;
-    public double ShiftDownRpm = 2600;
+    public double ShiftDownRpm = 2000;
     public double ShiftTime = 0.20;         // s of torque cut
-    public double ClutchCapacity = 240;     // Nm, engine-side
+    public double ClutchCapacity = 360;     // Nm, engine-side (>= engine peak torque so the clutch stays locked at full throttle)
     public double LaunchFloorRpm = 3000;    // engine floor while slipping under load
     public (double Rpm, double Torque)[] TorqueCurve =
     {
-        (800, 85), (1500, 150), (2500, 195), (4000, 222), (5200, 215), (6500, 190), (7800, 140)
+        (800, 115), (1500, 200), (2500, 260), (4000, 295), (5200, 285), (6500, 252), (7800, 186)
     };
     public double FrictionBase = 35;        // Nm
     public double FrictionSlope = 0.015;    // Nm per rad/s
@@ -63,10 +64,11 @@ public sealed class VehicleConfig
     public double InertiaPitch = 2193;      // about X (right axis)
     public double InertiaYaw = 2335;        // about Y (up axis)
     public double InertiaRoll = 502;        // about Z (back axis)
-    public double TireMuBase = 1.05;
-    public double MaxSteerAngleDeg = 32;
+    public double TireMuBase = 1.42;
+    public double MaxSteerAngleDeg = 26;
     public bool AbsEnabled = true;
     public bool TractionControlEnabled = true;
+    public bool StabilityAssistEnabled = true;
     public CarBodyStyle Body = new();
     public SuspensionConfig Suspension = new();
     public DrivetrainConfig Drivetrain = new();
@@ -76,10 +78,10 @@ public sealed class VehicleConfig
     {
         Wheels = new[]
         {
-            new WheelConfig { MountLocal = new Vector3(-0.75f, -0.10f, -1.25f), IsFront = true,  MaxBrakeTorque = 1400 },
-            new WheelConfig { MountLocal = new Vector3( 0.75f, -0.10f, -1.25f), IsFront = true,  MaxBrakeTorque = 1400 },
-            new WheelConfig { MountLocal = new Vector3(-0.75f, -0.10f,  1.25f), IsDriven = true, MaxBrakeTorque = 950 },
-            new WheelConfig { MountLocal = new Vector3( 0.75f, -0.10f,  1.25f), IsDriven = true, MaxBrakeTorque = 950 },
+            new WheelConfig { MountLocal = new Vector3(-0.75f, -0.10f, -1.25f), IsFront = true,  MaxBrakeTorque = 1400, MuBias = 1.0 },
+            new WheelConfig { MountLocal = new Vector3( 0.75f, -0.10f, -1.25f), IsFront = true,  MaxBrakeTorque = 1400, MuBias = 1.0 },
+            new WheelConfig { MountLocal = new Vector3(-0.75f, -0.10f,  1.25f), IsDriven = true, MaxBrakeTorque = 950,  MuBias = 1.0 },
+            new WheelConfig { MountLocal = new Vector3( 0.75f, -0.10f,  1.25f), IsDriven = true, MaxBrakeTorque = 950,  MuBias = 1.0 },
         }
     };
 }

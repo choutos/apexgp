@@ -44,7 +44,13 @@ public static class TireModel
         double fx = Longitudinal(slipRatio, loadN, baseMu);
         double fy = Lateral(slipAngleDeg, loadN, baseMu);
         double fmax = LoadSensitiveMu(baseMu, loadN) * loadN;
-        double s = Math.Sqrt((fx / fmax) * (fx / fmax) + (fy / fmax) * (fy / fmax));
+        // SOFT (arcade) friction ellipse: longitudinal force contributes only 65% to
+        // the grip budget, so hard throttle no longer zeroes rear lateral grip.
+        // This is the GT1-era arcade forgiveness — power oversteer is a gentle push,
+        // not a snap, and braking into a corner stays stable. Pure-lateral grip is
+        // unchanged (the fy term keeps full weight).
+        double fxs = 0.45 * fx / fmax, fys = fy / fmax;
+        double s = Math.Sqrt(fxs * fxs + fys * fys);
         if (s > 1.0)
         {
             double k = 1.0 / s;

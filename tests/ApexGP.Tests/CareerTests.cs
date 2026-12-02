@@ -171,6 +171,8 @@ public static class CareerTests
         }
         Checks.Check(race.Phase == RacePhase.Finished, "Kanyu Challenge did not finish");
         var player = race.Racers.First(r => r.IsPlayer);
+        foreach (var r in race.Racers.OrderBy(r => r.Position))
+            Console.WriteLine($"      P{r.Position} {(r.IsPlayer ? "PLAYER(tuned Corvid)" : r.Name)} {r.Laps} laps, best {r.Timer.BestLap:F1}s");
         Checks.Check(player.Position <= 2, $"tuned Corvid finished P{player.Position} at Kanyu Challenge — third tier unreachable");
         Console.WriteLine($"      (tuned Corvid finished P{player.Position} in Kanyu Challenge, {race.Result!.Duration:F1}s)");
     }

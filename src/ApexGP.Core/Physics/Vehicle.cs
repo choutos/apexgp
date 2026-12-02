@@ -72,6 +72,7 @@ public sealed class Vehicle
         UpdateSuspension(dt, q, up, ref force, ref torque);
         UpdateDrivetrainState(dt, speed);
         UpdateTireForces(dt, q, up, fwd, ref force, ref torque);
+        if (Config.StabilityAssistEnabled) ApplyStabilityAssist(dt, ref torque);
         IntegrateWheels(dt);
         IntegrateChassis(dt, force, torque, q, invQ);
 
@@ -179,8 +180,11 @@ public sealed class Vehicle
                 d.ShiftTimer = dc.ShiftTime;
                 d.Clutch = ClutchState.Slipping;
             }
-            else if (d.EngineRpm < dc.ShiftDownRpm && d.Gear > 1 && speed > 2)
+            else if (d.EngineRpm < dc.ShiftDownRpm && d.Gear > 1 && speed > 2 && Throttle < 0.3)
             {
+                // Downshift only under braking/coast: a mid-corner downshift with the
+                // clutch dragging the rears down creates a lock-up cascade that
+                // tank-turns the car. Real auto boxes behave the same.
                 d.Gear--;
                 d.ShiftTimer = dc.ShiftTime;
                 d.Clutch = ClutchState.Slipping;
@@ -248,12 +252,30 @@ public sealed class Vehicle
         {
             double tq = drivePerWheel;
             double sk = Wheels[i].SmoothedKappa;
-            if (Config.TractionControlEnabled && sk > 0.3)
-                tq *= Math.Max(0.3, 1.0 - (sk - 0.3) * 2.0);
+            if (Config.TractionControlEnabled && sk > 0.10)
+                tq *= System.Math.Clamp(1.0 - (sk - 0.10) * 6.0, 0.25, 1.0);
             Wheels[i].DriveTorque = tq;
         }
         foreach (var w in Wheels)
             if (!w.Config.IsDriven) w.DriveTorque = 0;
+    }
+
+    /// <summary>
+    /// GT1-style stability assist: pulls the car's yaw rate toward the steering's
+    /// geometric (bicycle-model) value, taming both power oversteer and the
+    /// understeer push at the limit. This is what made GT1 forgiving to drive.
+    /// </summary>
+    private void ApplyStabilityAssist(double dt, ref Vector3 torque)
+    {
+        double speed = Velocity.Length();
+        double steerAngle = SteerInput * Config.MaxSteerAngleDeg * System.Math.PI / 180.0;
+        double yawTarget = System.Math.Atan(System.Math.Tan(steerAngle) / 2.0) / 2.5 * speed; // wheelbase 2.5 m
+        yawTarget = System.Math.Clamp(yawTarget, -1.8, 1.8); // sanity clamp
+        double err = yawTarget - AngularVelocity.Y;
+        // exponential pull with a 0.35 s time constant; capped so it never fights
+        // the driver outright
+        double correction = System.Math.Clamp(err * 2.9, -4.5, 4.5);
+        AngularVelocity.Y += (float)(correction * dt);
     }
 
     // ---------------- tires ----------------
@@ -306,7 +328,7 @@ public sealed class Vehicle
                 _surfaceIdx = Surface.NearestIndex(cp.X, cp.Z, _surfaceIdx);
                 muScale = Surface.GripMultiplierAt(_surfaceIdx, cp.X, cp.Z);
             }
-            var (fx, fy) = TireModel.Combined(w.SmoothedKappa, w.SmoothedAlphaDeg, w.ContactLoad, Config.TireMuBase * muScale);
+            var (fx, fy) = TireModel.Combined(w.SmoothedKappa, w.SmoothedAlphaDeg, w.ContactLoad, Config.TireMuBase * muScale * w.MuBias);
             // Lateral: Fy opposes slip (positive slip = sliding +side, force acts -side).
             fy = -fy;
             w.TireFx = fx;
