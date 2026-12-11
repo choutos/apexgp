@@ -28,6 +28,7 @@ public static class Program
         Run("track.buildClosesLoop", TrackTests.Build_ClosesLoopAndMeasuresLength);
         Run("track.dolphinRing", TrackTests.Build_DolphinRingIsValid);
         Run("track.kanyuPass", TrackTests.Build_KanyuPassIsValid);
+        Run("track.bayRing", TrackTests.Build_BayRingIsValid);
         Run("track.gripModel", TrackTests.GripModel_OffTrackIsSlippery);
         Run("track.botCompletesLaps", TrackTests.Bot_CompletesThreeLapsOnTrack);
         Run("track.obstaclesClear", TrackTests.Obstacles_ClearOfTrackAndRendered);

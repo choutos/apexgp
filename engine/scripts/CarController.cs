@@ -126,6 +126,99 @@ public partial class CarController : Node3D
         _engineSound.VolumeDb = (float)(-13 + ThrottleInput * 9 + t * 5);
     }
 
+    // ---------- impact feedback (crash audio + debris burst) ----------
+
+    private AudioStreamPlayer? _crashSound;
+    private CpuParticles3D? _impactBurstA;
+    private CpuParticles3D? _impactBurstB;
+    private int _burstIndex;
+    private double _lastCrashSoundAt = -10;
+
+    /// <summary>Procedural crash: a low thump + a short noise crunch, one-shot.</summary>
+    private void BuildCrashAudio()
+    {
+        const int SampleRate = 11025;
+        const int Samples = SampleRate / 4; // 0.25 s
+        var data = new byte[Samples * 2];
+        var rng = new System.Random(7);
+        double noiseState = 0;
+        for (int i = 0; i < Samples; i++)
+        {
+            double t = (double)i / SampleRate; // seconds
+            double decay = System.Math.Exp(-t * 26.0);            // fast punch decay
+            double thump = 0.9 * System.Math.Sin(2 * System.Math.PI * 62.0 * t) * decay;
+            double noise = rng.NextDouble() * 2 - 1;              // -1..1
+            noiseState = 0.72 * noiseState + 0.28 * noise;        // 1-pole low-pass
+            double crunch = 1.6 * noiseState * System.Math.Exp(-t * 42.0);
+            double body = 0.35 * System.Math.Sin(2 * System.Math.PI * 150.0 * t) * System.Math.Exp(-t * 60.0);
+            short s16 = (short)(System.Math.Clamp(thump + crunch + body, -1, 1) * 11000);
+            data[i * 2] = (byte)(s16 & 0xFF);
+            data[i * 2 + 1] = (byte)((s16 >> 8) & 0xFF);
+        }
+        _crashSound = new AudioStreamPlayer
+        {
+            Stream = new AudioStreamWav
+            {
+                Format = AudioStreamWav.FormatEnum.Format16Bits,
+                MixRate = SampleRate,
+                Stereo = false,
+                Data = data,
+            },
+            VolumeDb = -16f,
+        };
+        AddChild(_crashSound);
+    }
+
+    public void PlayCrash(double strength)
+    {
+        if (_crashSound == null) return;
+        double now = TimeSourceMillis();
+        if (now - _lastCrashSoundAt < 220) return; // no staccato spam while scraping
+        _lastCrashSoundAt = now;
+        double s = System.Math.Clamp(strength, 2.0, 20.0);
+        _crashSound.PitchScale = (float)(0.85 - System.Math.Min(s, 14.0) * 0.012);
+        _crashSound.VolumeDb = (float)(-26 + System.Math.Min(s, 16.0) * 1.7);
+        _crashSound.Play();
+    }
+
+    private double TimeSourceMillis() => Godot.Time.GetTicksMsec() / 1000.0;
+
+    /// <summary>Pooled one-shot debris burst under the car (rocks/dust on impact).</summary>
+    public void SpawnImpactBurst()
+    {
+        var target = _burstIndex++ % 2 == 0 ? _impactBurstA : _impactBurstB;
+        if (target == null)
+        {
+            target = new CpuParticles3D
+            {
+                OneShot = true,
+                Emitting = false,
+                Explosiveness = 1f,
+                Amount = 16,
+                Lifetime = 0.55f,
+                Spread = 55f,
+                InitialVelocityMin = 2.5f,
+                InitialVelocityMax = 6.5f,
+                Direction = new Vector3(0, 1, 0),
+                Gravity = new Vector3(0, -9f, 0),
+                ScaleAmountMin = 1.4f,
+                ScaleAmountMax = 2.6f,
+                Mesh = new BoxMesh { Size = new Vector3(0.09f, 0.07f, 0.09f) },
+            };
+            target.MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(0.52f, 0.46f, 0.36f),
+                Roughness = 1f,
+            };
+            AddChild(target);
+            if (_impactBurstA == null) _impactBurstA = target; else _impactBurstB = target;
+        }
+        target.GlobalPosition = GlobalPosition + new Vector3(0, 0.25f, 0);
+        target.Restart();
+        target.Emitting = true;
+    }
+
+
     public override void _Ready()
     {
         _vehicle = _injected ?? new Vehicle(VehicleConfig.PrototypeGtB());
@@ -143,6 +236,7 @@ public partial class CarController : Node3D
         }
         BuildVisual();
         BuildEngineAudio();
+        BuildCrashAudio();
         WithPaint(_paint);
         _smokeMode = UseKeyboard && OS.GetEnvironment("APEXGP_SMOKE") == "1";
         if (_smokeMode)

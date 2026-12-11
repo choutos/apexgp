@@ -93,6 +93,16 @@ public static class TrackTests
         }
     }
 
+    public static void Build_BayRingIsValid()
+    {
+        var t = TrackCatalog.BayRing();
+        int n = t.Samples.Length;
+        Checks.Check(n > 120, $"Bay Ring too short ({n} samples)");
+        double spacing = t.TotalLength / n;
+        Checks.Check(System.Math.Abs(spacing - 4.0) < 1.0, $"Bay Ring non-uniform sampling: {spacing:F2} m");
+        Console.WriteLine($"      (Bay Ring: len={t.TotalLength:F0} m, samples={n}, hw={t.HalfWidth})");
+    }
+
     public static void Bot_CompletesThreeLapsOnTrack()
     {
         var t = TrackCatalog.SunriseLoop();

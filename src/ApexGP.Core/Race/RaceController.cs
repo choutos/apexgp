@@ -13,6 +13,8 @@ public sealed class Racer
     public int Position = 1;
     public int SurfaceHint = -1;          // cached nearest-sample hint for wall queries
     public double ContactCooldown;        // s — rumble hook, not sim-critical
+    public double ContactStamp = -1;      // sim time of the last impact (audio/feedback hook)
+    public double ContactStrength;        // closing speed of the last impact, m/s
 
     public int Laps => Timer.LapsCompleted;
 }
@@ -208,6 +210,10 @@ public sealed class RaceController
             cb.Velocity -= n * (float)dv;
             Racers[a].ContactCooldown = 0.4;
             Racers[b].ContactCooldown = 0.4;
+            Racers[a].ContactStamp = Time;
+            Racers[b].ContactStamp = Time;
+            Racers[a].ContactStrength = System.Math.Abs(vRel);
+            Racers[b].ContactStrength = System.Math.Abs(vRel);
         }
     }
 
@@ -233,6 +239,8 @@ public sealed class RaceController
                 var right = new System.Numerics.Vector3((float)s.RightX, 0f, (float)s.RightZ);
                 car.Velocity -= right * (float)(vLat * (1 + WallRestitution));
                 r.ContactCooldown = 0.4;
+                r.ContactStamp = Time;
+                r.ContactStrength = System.Math.Abs(vLat);
             }
 
             // slide-along: a car nose-in against the wall keeps a tangential crawl so
@@ -298,6 +306,8 @@ public sealed class RaceController
                             car.Velocity.Y,
                             (float)(car.Velocity.Z - nz * vClose * 1.5));
                     r.ContactCooldown = 0.4;
+                    r.ContactStamp = Time;
+                    r.ContactStrength = System.Math.Abs(vClose);
                 }
             }
         }

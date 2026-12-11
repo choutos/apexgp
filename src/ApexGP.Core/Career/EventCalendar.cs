@@ -51,6 +51,13 @@ public static class EventCalendar
         },
         new()
         {
+            Id = "baySprint", Name = "Bay Ring Sprint", TrackName = "Bay Ring",
+            Laps = 2, RequiredLicense = "club", EntryFee = 800, Prize = 10500,
+            AiSpeedFactors = new[] { 0.94, 0.91, 0.87 },
+            RivalCarIds = ["touringS", "corvid", "apexRS"],
+        },
+        new()
+        {
             Id = "kanyuChallenge", Name = "Kanyu Challenge", TrackName = "Kanyu Pass",
             Laps = 3, RequiredLicense = "national", EntryFee = 1200, Prize = 20000,
             AiSpeedFactors = new[] { 0.93, 0.92, 0.89, 0.86 },

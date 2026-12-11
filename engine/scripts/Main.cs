@@ -292,6 +292,7 @@ public partial class Main : Node3D
             _player.PollInput(delta);
             _race.Step(delta, (_player.ThrottleInput, _player.BrakeInput, _player.SteerInput));
             _replay?.Capture(_race, _race.Time);
+            PollImpactFeedback();
         }
         else
         {
@@ -460,6 +461,23 @@ public sealed partial class MinimapControl : Control
         }
     }
 
+    private double _lastContactStamp = -1;
+    private float _shake;
+
+    /// <summary>Player impacts: crash sound, debris burst, camera shake.</summary>
+    private void PollImpactFeedback()
+    {
+        foreach (var r in _race.Racers)
+        {
+            if (!r.IsPlayer || r.ContactStamp <= _lastContactStamp) continue;
+            _lastContactStamp = r.ContactStamp;
+            if (r.ContactStrength <= 2.0) continue;
+            _player.PlayCrash(r.ContactStrength);
+            _player.SpawnImpactBurst();
+            _shake = System.Math.Max(_shake, (float)System.Math.Clamp(r.ContactStrength * 0.045, 0.08, 0.5));
+        }
+    }
+
     private void ChaseCamera(double delta)
     {
         Node3D follow = _replayMode && _ghosts.Count > 0 ? _ghosts[0] : _player;
@@ -476,6 +494,14 @@ public sealed partial class MinimapControl : Control
         double thr = follow is CarController c2 ? c2.ThrottleInput : 0.0;
         float fovTarget = (float)(66.0 + System.Math.Clamp(kmh / 240.0, 0.0, 1.0) * 10.0 + thr * 2.0);
         _camera.Fov = (float)(_camera.Fov + (fovTarget - _camera.Fov) * System.Math.Min(1.0, 4.0 * delta));
+
+        // Impact shake: decaying positional jitter.
+        if (_shake > 0.002f)
+        {
+            _camera.GlobalPosition += new Vector3((float)GD.RandRange(-1.0, 1.0), (float)GD.RandRange(-0.5, 0.5), (float)GD.RandRange(-0.4, 0.4)) * _shake;
+            _shake *= (float)System.Math.Exp(-5.0 * delta);
+            if (_shake < 0.002f) _shake = 0f;
+        }
     }
 
     // ---------- world ----------

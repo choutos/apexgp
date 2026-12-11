@@ -25,10 +25,19 @@ public static class TrackCatalog
         (-58, 12), (-40, 52), (-10, 82), (25, 90),
         (58, 62), (54, 22), (34, -6), (16, -24), (0, -44)));
 
+    /// <summary>Fast ring: 280 m straight, wide sweeper, esses and a final chicane.</summary>
+    public static TrackSurface BayRing() => TrackSurface.Build(new TrackData("Bay Ring", 17.0,
+        (0, 0), (0, -70), (0, -140), (0, -210), (0, -278),
+        (44, -318), (106, -338), (172, -340), (234, -322), (286, -286),
+        (322, -236), (336, -180), (326, -124), (296, -78), (252, -48),
+        (200, -38), (152, -30), (110, -12), (74, 14), (48, 46), (24, 66),
+        (0, 72), (-20, 52), (-24, 24), (0, 22)));
+
     public static TrackSurface ByName(string name) => name switch
     {
         "Dolphin Ring" => DolphinRing(),
         "Kanyu Pass" => KanyuPass(),
+        "Bay Ring" => BayRing(),
         _ => SunriseLoop(),
     };
 }
