@@ -58,6 +58,20 @@ public static class EventCalendar
         },
         new()
         {
+            Id = "harbourSprint", Name = "Harbour Street Sprint", TrackName = "Harbour Street",
+            Laps = 2, RequiredLicense = "club", EntryFee = 900, Prize = 11500,
+            AiSpeedFactors = new[] { 0.92, 0.89, 0.85 },
+            RivalCarIds = ["touringS", "corvid", "apexRS"],
+        },
+        new()
+        {
+            Id = "meadowCup", Name = "Meadow Park Cup", TrackName = "Meadow Park",
+            Laps = 2, RequiredLicense = "national", EntryFee = 1000, Prize = 14500,
+            AiSpeedFactors = new[] { 0.94, 0.92, 0.89, 0.86 },
+            RivalCarIds = ["tsukasa", "corvid", "apexRS", "touringS"],
+        },
+        new()
+        {
             Id = "kanyuChallenge", Name = "Kanyu Challenge", TrackName = "Kanyu Pass",
             Laps = 3, RequiredLicense = "national", EntryFee = 1200, Prize = 20000,
             AiSpeedFactors = new[] { 0.93, 0.92, 0.89, 0.86 },

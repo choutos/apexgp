@@ -33,11 +33,32 @@ public static class TrackCatalog
         (200, -38), (152, -30), (110, -12), (74, 14), (48, 46), (24, 66),
         (0, 72), (-20, 52), (-24, 24), (0, 22)));
 
+    /// <summary>Tight street circuit: 90-degree corners, esses and a narrow lap rhythm.</summary>
+    public static TrackSurface HarbourStreet() => TrackSurface.Build(new TrackData("Harbour Street", 12.5,
+        (0, 0), (0, -60), (0, -120), (0, -164),
+        (36, -196), (90, -206), (140, -192),
+        (172, -156), (178, -110), (160, -68),
+        (124, -54), (86, -62), (50, -52), (20, -38),
+        (-14, -46), (-50, -40), (-80, -16), (-90, 18),
+        (-76, 44), (-42, 56), (-8, 50), (14, 34)));
+
+    /// <summary>Flowing GP-style park: long straight, carousel, esses and a wide return.</summary>
+    public static TrackSurface MeadowPark() => TrackSurface.Build(new TrackData("Meadow Park", 16.0,
+        (0, 0), (0, -80), (0, -160), (0, -228),
+        (50, -266), (118, -282), (186, -270),
+        (240, -232), (264, -176), (258, -120),
+        (236, -72), (194, -50), (148, -52),
+        (112, -68), (82, -98), (58, -130),
+        (26, -150), (-10, -154), (-44, -140), (-62, -108),
+        (-64, -64), (-50, -24), (-24, 24), (-4, 40)));
+
     public static TrackSurface ByName(string name) => name switch
     {
         "Dolphin Ring" => DolphinRing(),
         "Kanyu Pass" => KanyuPass(),
         "Bay Ring" => BayRing(),
+        "Harbour Street" => HarbourStreet(),
+        "Meadow Park" => MeadowPark(),
         _ => SunriseLoop(),
     };
 }

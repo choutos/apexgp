@@ -128,6 +128,97 @@ public partial class CarController : Node3D
 
     // ---------- impact feedback (crash audio + debris burst) ----------
 
+    private int _lastGear = 1;
+    private CpuParticles3D? _flameA;
+    private CpuParticles3D? _flameB;
+    private AudioStreamPlayer? _popSound;
+
+    /// <summary>Procedural exhaust pop: a 60 ms filtered noise crackle, one-shot.</summary>
+    private void BuildPopAudio()
+    {
+        const int SampleRate = 11025;
+        const int Samples = SampleRate / 16; // ~62 ms
+        var data = new byte[Samples * 2];
+        var rng = new System.Random(11);
+        double state = 0;
+        for (int i = 0; i < Samples; i++)
+        {
+            double t = (double)i / SampleRate;
+            double env = System.Math.Exp(-t * 70.0);
+            double n = rng.NextDouble() * 2 - 1;
+            state = 0.55 * state + 0.45 * n; // crunchy low-pass noise
+            short s16 = (short)(System.Math.Clamp(state, -1, 1) * 8500 * env);
+            data[i * 2] = (byte)(s16 & 0xFF);
+            data[i * 2 + 1] = (byte)((s16 >> 8) & 0xFF);
+        }
+        _popSound = new AudioStreamPlayer
+        {
+            Stream = new AudioStreamWav
+            {
+                Format = AudioStreamWav.FormatEnum.Format16Bits,
+                MixRate = SampleRate,
+                Stereo = false,
+                Data = data,
+            },
+            VolumeDb = -14f,
+        };
+        AddChild(_popSound);
+    }
+
+    /// <summary>Flame bursts at the exhaust tips on upshifts (GT1-style overrun pops).</summary>
+    private void UpdateExhaustFlames()
+    {
+        int gear = Sim.Gear;
+        bool upshift = gear > _lastGear && gear >= 2;
+        _lastGear = gear;
+        if (!upshift) return;
+
+        bool playerCar = UseKeyboard;
+        if (_popSound != null && playerCar) _popSound.Play();
+
+        foreach (var flame in new[] { _flameA, _flameB })
+        {
+            if (flame == null) continue;
+            flame.Restart();
+            flame.Emitting = true;
+        }
+    }
+
+    private void BuildExhaustFlames()
+    {
+        double L = Sim.Config.Body.BodyLength / 2.0;
+        foreach (float sx in new[] { -0.3f, 0.3f })
+        {
+            var flame = new CpuParticles3D
+            {
+                OneShot = true,
+                Emitting = false,
+                Explosiveness = 1f,
+                Amount = 10,
+                Lifetime = 0.14f,
+                Spread = 8f,
+                InitialVelocityMin = 1.0f,
+                InitialVelocityMax = 3.0f,
+                Direction = new Vector3(0, 0, 1), // rearward (+z in car space)
+                Gravity = Vector3.Zero,
+                ScaleAmountMin = 1.2f,
+                ScaleAmountMax = 2.0f,
+                Mesh = new SphereMesh { Radius = 0.055f, Height = 0.11f, RadialSegments = 6, Rings = 4 },
+                Position = new Vector3(sx, 0.16f, (float)(L - 0.02)),
+            };
+            flame.MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(1.0f, 0.62f, 0.15f),
+                EmissionEnabled = true,
+                Emission = new Color(1.0f, 0.55f, 0.1f),
+                EmissionEnergyMultiplier = 2.4f,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            };
+            AddChild(flame);
+            if (_flameA == null) _flameA = flame; else _flameB = flame;
+        }
+    }
+
     private AudioStreamPlayer? _crashSound;
     private CpuParticles3D? _impactBurstA;
     private CpuParticles3D? _impactBurstB;
@@ -237,6 +328,8 @@ public partial class CarController : Node3D
         BuildVisual();
         BuildEngineAudio();
         BuildCrashAudio();
+        BuildPopAudio();
+        BuildExhaustFlames();
         WithPaint(_paint);
         _smokeMode = UseKeyboard && OS.GetEnvironment("APEXGP_SMOKE") == "1";
         if (_smokeMode)
@@ -330,6 +423,7 @@ public partial class CarController : Node3D
         ApplySimToScene(delta);
         UpdateBrakeLights(delta);
         UpdateEngineAudio();
+        UpdateExhaustFlames();
         UpdateRumble();
     }
 

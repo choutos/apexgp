@@ -103,6 +103,30 @@ public static class TrackTests
         Console.WriteLine($"      (Bay Ring: len={t.TotalLength:F0} m, samples={n}, hw={t.HalfWidth})");
     }
 
+    public static void Build_HarbourAndMeadowValid()
+    {
+        foreach (var (name, track) in new[] { ("harbour", TrackCatalog.HarbourStreet()), ("meadow", TrackCatalog.MeadowPark()) })
+        {
+            int n = track.Samples.Length;
+            Checks.Check(n > 100, $"{name}: too few samples ({n})");
+            double spacing = track.TotalLength / n;
+            Checks.Check(System.Math.Abs(spacing - 4.0) < 1.0, $"{name}: non-uniform sampling {spacing:F2} m");
+            // obstacles must be off the racing surface on the new layouts too
+            foreach (var ob in track.Obstacles)
+            {
+                double minD2 = double.MaxValue;
+                foreach (var s in track.Samples)
+                {
+                    double dx = s.X - ob.X, dz = s.Z - ob.Z, d2 = dx * dx + dz * dz;
+                    if (d2 < minD2) minD2 = d2;
+                }
+                Checks.Check(minD2 >= System.Math.Pow(track.HalfWidth + 3.8, 2),
+                    $"{name}: obstacle kind {ob.Kind} sits {System.Math.Sqrt(minD2):F1} m from the centreline");
+            }
+            Console.WriteLine($"      ({name}: len={track.TotalLength:F0} m, samples={n}, hw={track.HalfWidth})");
+        }
+    }
+
     public static void Bot_CompletesThreeLapsOnTrack()
     {
         var t = TrackCatalog.SunriseLoop();
