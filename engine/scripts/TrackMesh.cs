@@ -144,6 +144,22 @@ public static class TrackMesh
     }
 
     /// <summary>
+    /// True when (x,z) is at least `clear` metres away from every centreline sample.
+    /// Lateral offsets from a single sample are not safe on curved tracks: another
+    /// section of the loop can pass right through the offset point.
+    /// </summary>
+    private static bool ClearOfTrack(TrackSurface track, double x, double z, double clear)
+    {
+        double r2 = clear * clear;
+        foreach (var s in track.Samples)
+        {
+            double dx = s.X - x, dz = s.Z - z;
+            if (dx * dx + dz * dz < r2) return false;
+        }
+        return true;
+    }
+
+    /// <summary>
     /// Horizon skyline: towers placed outside the circuit's bounding box, varied
     /// height/width, window facades. Sells a big-city feel from the cockpit.
     /// </summary>
@@ -168,9 +184,9 @@ public static class TrackMesh
         {
             double ang = t / 22.0 * System.Math.PI * 2;
             double jitter = 0.82 + rng.NextDouble() * 0.55;
-            double dist = 1.0 + 0.18 * rng.NextDouble();
             double px = cx + System.Math.Cos(ang) * spanX * jitter;
             double pz = cz + System.Math.Sin(ang) * spanZ * jitter;
+            if (!ClearOfTrack(track, px, pz, hw + 18)) continue;
             double w = 10 + rng.NextDouble() * 14;
             double h = 12 + rng.NextDouble() * 46;
             var tower = new MeshInstance3D
@@ -234,7 +250,8 @@ public static class TrackMesh
         }
         stand.Position = new Vector3((float)(start.X + start.RightX * (hw + 10)), 0f,
                                      (float)(start.Z + start.RightZ * (hw + 10)));
-        root.AddChild(stand);
+        if (ClearOfTrack(track, stand.Position.X, stand.Position.Z, hw + 8))
+            root.AddChild(stand);
 
         // pit building opposite the grandstand — white hall with dark window bands
         var pit = new Node3D();
@@ -264,7 +281,8 @@ public static class TrackMesh
             win.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.16f, 0.2f), Roughness = 0.25f };
             pit.AddChild(win);
         }
-        root.AddChild(pit);
+        if (ClearOfTrack(track, pit.Position.X, pit.Position.Z, hw + 8))
+            root.AddChild(pit);
 
         // billboards along the track
         var rng = new System.Random(2026);
@@ -277,7 +295,16 @@ public static class TrackMesh
             double side = b % 2 == 0 ? -1 : 1;
             double dist = hw + 4.5;
             float yaw = (float)System.Math.Atan2(-s.DirX, -s.DirZ) + Mathf.Pi / 2f + 0.9f;
-            float cx = (float)(s.X + s.RightX * dist * side), cz = (float)(s.Z + s.RightZ * dist * side);
+            float cx = 0, cz = 0;
+            bool clear = false;
+            for (int attempt = 0; attempt < 6 && !clear; attempt++)
+            {
+                cx = (float)(s.X + s.RightX * dist * side);
+                cz = (float)(s.Z + s.RightZ * dist * side);
+                clear = ClearOfTrack(track, cx, cz, hw + 5.0);
+                if (!clear) dist += 6.0;
+            }
+            if (!clear) continue;
             foreach (float px in new[] { -2.4f, 2.4f })
             {
                 var post = new MeshInstance3D
@@ -323,12 +350,14 @@ public static class TrackMesh
         // city skyline on the horizon: towers of varying height around the circuit
         AddSkyline(root, track);
 
-        // light poles
+        // light poles — near the edge, but never on another section of track
         for (int p = 0; p < 8; p++)
         {
             int i = (int)((p + 0.2) * n / 8.0) % n;
             var s = track.Samples[i];
             double side = p % 2 == 0 ? 1 : -1;
+            if (!ClearOfTrack(track, s.X + s.RightX * (hw + 1.8) * side,
+                              s.Z + s.RightZ * (hw + 1.8) * side, hw + 2.5)) continue;
             var pole = new MeshInstance3D
             {
                 Mesh = new CylinderMesh { TopRadius = 0.07f, BottomRadius = 0.09f, Height = 5f, RadialSegments = 6 },
@@ -377,9 +406,19 @@ public static class TrackMesh
             if (i < 10 || i > n - 10) continue; // keep the grid area clear
             var s = track.Samples[i];
             double side = rng.NextDouble() > 0.5 ? 1 : -1;
+            // step the distance outward until the spot is clear of every track
+            // section — lateral offsets alone can land on another loop of the circuit
             double dist = hw + 9.0 + rng.NextDouble() * 18.0;
-            double tx = s.X + s.RightX * dist * side;
-            double tz = s.Z + s.RightZ * dist * side;
+            double tx = 0, tz = 0;
+            bool clear = false;
+            for (int attempt = 0; attempt < 6 && !clear; attempt++)
+            {
+                tx = s.X + s.RightX * dist * side;
+                tz = s.Z + s.RightZ * dist * side;
+                clear = ClearOfTrack(track, tx, tz, hw + 4.0);
+                if (!clear) dist += 7.0;
+            }
+            if (!clear) continue; // fully blocked: skip this slot
             double scale = 0.7 + rng.NextDouble() * 1.1;
 
             var tree = new Node3D();
