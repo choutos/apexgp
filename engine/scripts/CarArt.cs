@@ -42,10 +42,15 @@ public static class CarArt
             Roughness = 0.15f,
             Metallic = 0.35f,
         };
-        // two-tone roof: pale rally-white — reads clean from above instead of a dark hole
+        // tone-on-tone roof: the paint darkened — a white roof vanishes against a
+        // pale sky, which made the greenhouse read as missing
+        var roofTone = new Color(
+            System.Math.Min(paint.R * 0.62f, 0.80f),
+            System.Math.Min(paint.G * 0.62f, 0.80f),
+            System.Math.Min(paint.B * 0.62f, 0.82f));
         var roofMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(0.88f, 0.88f, 0.86f),
+            AlbedoColor = roofTone,
             Roughness = 0.55f,
         };
         var detailMat = new StandardMaterial3D { AlbedoColor = new Color(0.11f, 0.11f, 0.12f), Roughness = 0.7f };
@@ -56,7 +61,7 @@ public static class CarArt
             VertexColorUseAsAlbedo = true,
             AlbedoColor = Colors.White,
         };
-        var chromeMat = new StandardMaterial3D { AlbedoColor = new Color(0.72f, 0.74f, 0.8f), Roughness = 0.3f, Metallic = 0.9f };
+        var chromeMat = new StandardMaterial3D { AlbedoColor = new Color(0.82f, 0.84f, 0.9f), Roughness = 0.35f, Metallic = 0.2f };
 
         var shell = new SurfaceTool();
         shell.Begin(Godot.Mesh.PrimitiveType.Triangles);
@@ -83,13 +88,13 @@ public static class CarArt
             new(-W * 0.62f, roofY, cabinFrontZ), new(W * 0.62f, roofY, cabinFrontZ),
             new(W * 0.62f, roofY, cabinRearZ), new(-W * 0.62f, roofY, cabinRearZ));
         Quad(glassTool, glassMat,
-            new(-W * 0.55f, roofY - 0.02f, cabinRearZ), new(W * 0.55f, roofY - 0.02f, cabinRearZ),
-            new(W * 0.60f, Belt + 0.16f, cabinRearZ + 0.45f), new(-W * 0.60f, Belt + 0.16f, cabinRearZ + 0.45f));
+            new(-W * 0.70f, roofY - 0.02f, cabinRearZ), new(W * 0.70f, roofY - 0.02f, cabinRearZ),
+            new(W * 0.78f, Belt + 0.10f, L - 0.50f), new(-W * 0.78f, Belt + 0.10f, L - 0.50f));
         Quad(shell, shellMat,
-            new(-W * 0.60f, Belt + 0.16f, cabinRearZ + 0.45f), new(W * 0.60f, Belt + 0.16f, cabinRearZ + 0.45f),
-            new(W * 0.86f, Belt - 0.02f, L - 0.55f), new(-W * 0.86f, Belt - 0.02f, L - 0.55f));
+            new(-W * 0.78f, Belt + 0.10f, L - 0.50f), new(W * 0.78f, Belt + 0.10f, L - 0.50f),
+            new(W * 0.88f, Belt - 0.02f, L - 0.30f), new(-W * 0.88f, Belt - 0.02f, L - 0.30f));
         Quad(shell, shellMat,
-            new(-W * 0.84f, Belt - 0.02f, L - 0.55f), new(W * 0.84f, Belt - 0.02f, L - 0.55f),
+            new(-W * 0.88f, Belt - 0.02f, L - 0.30f), new(W * 0.88f, Belt - 0.02f, L - 0.30f),
             new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L));
 
         // --- sides (left/right): shell lower, window band, body-colored upper cabin ---
@@ -242,6 +247,7 @@ public static class CarArt
         }
         Add(root, new BoxMesh { Size = new Vector3(0.9f, 0.16f, 0.08f) }, detailMat, 0f, Belt - 0.22f, frontZ - 0.03f); // grille
         Add(root, new BoxMesh { Size = new Vector3(1.5f, 0.10f, 0.30f) }, detailMat, 0f, Under + 0.03f, L - 0.05f);      // diffuser
+        Add(root, new BoxMesh { Size = new Vector3(W * 1.7f, 0.05f, 0.16f) }, detailMat, 0f, Belt + 0.02f, L - 0.04f);  // ducktail lip
         foreach (float ex in new[] { -0.3f, 0.3f })
             Add(root, new CylinderMesh { TopRadius = 0.035f, BottomRadius = 0.035f, Height = 0.09f, RadialSegments = 6 },
                 chromeMat, ex, Under + 0.14f, L - 0.02f);
@@ -398,8 +404,10 @@ public static class CarArt
         tire.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.07f, 0.07f, 0.08f), Roughness = 0.92f };
         root.AddChild(tire);
 
-        var rimMat = new StandardMaterial3D { AlbedoColor = new Color(0.88f, 0.89f, 0.93f), Roughness = 0.22f, Metallic = 0.9f };
-        var discMat = new StandardMaterial3D { AlbedoColor = new Color(0.18f, 0.18f, 0.2f), Roughness = 0.4f, Metallic = 0.7f };
+        // NOTE: avoid high metallic — with no reflection environment the CI's
+        // flat lighting renders metallic surfaces near-black
+        var rimMat = new StandardMaterial3D { AlbedoColor = new Color(0.85f, 0.86f, 0.90f), Roughness = 0.45f, Metallic = 0.15f };
+        var discMat = new StandardMaterial3D { AlbedoColor = new Color(0.2f, 0.2f, 0.22f), Roughness = 0.5f, Metallic = 0.2f };
         var rim = new MeshInstance3D
         {
             Mesh = new CylinderMesh { TopRadius = radius * 0.68f, BottomRadius = radius * 0.68f, Height = 0.24f, RadialSegments = 10 },
@@ -433,7 +441,7 @@ public static class CarArt
             Mesh = new CylinderMesh { TopRadius = radius * 0.2f, BottomRadius = radius * 0.2f, Height = 0.27f, RadialSegments = 8 },
             RotationDegrees = new Vector3(0, 0, 90),
         };
-        hub.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.5f, 0.52f, 0.58f), Roughness = 0.35f, Metallic = 0.9f };
+        hub.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.6f, 0.62f, 0.68f), Roughness = 0.4f, Metallic = 0.15f };
         root.AddChild(hub);
         return root;
     }
