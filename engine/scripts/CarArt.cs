@@ -81,17 +81,17 @@ public static class CarArt
             new(W * 0.8f, Belt, frontZ * 0.35f), new(-W * 0.8f, Belt, frontZ * 0.35f));
         Quad(glassTool, glassMat,
             new(-W * 0.78f, Belt + H * 0.02f, frontInnerZ), new(W * 0.78f, Belt + H * 0.02f, frontInnerZ),
-            new(W * 0.6f, roofY + 0.03f, cabinFrontZ), new(-W * 0.6f, roofY + 0.03f, cabinFrontZ));
+            new(W * 0.96f, roofY, cabinFrontZ), new(-W * 0.96f, roofY, cabinFrontZ));
         var roofTool = new SurfaceTool();
         roofTool.Begin(Godot.Mesh.PrimitiveType.Triangles);
         Quad(roofTool, roofMat,
-            new(-W * 0.62f, roofY, cabinFrontZ), new(W * 0.62f, roofY, cabinFrontZ),
-            new(W * 0.62f, roofY, cabinRearZ), new(-W * 0.62f, roofY, cabinRearZ));
+            new(-W * 0.96f, roofY, cabinFrontZ), new(W * 0.96f, roofY, cabinFrontZ),
+            new(W * 0.96f, roofY, cabinRearZ), new(-W * 0.96f, roofY, cabinRearZ));
         // rear glass: slopes from the roof's rear edge down AND outward to the full
         // body width — sealing the cabin's rear. (A glass narrower than the cabin
         // opening left a dark hole that read as broken geometry from directly behind.)
         Quad(glassTool, glassMat,
-            new(-W * 0.62f, roofY - 0.02f, cabinRearZ), new(W * 0.62f, roofY - 0.02f, cabinRearZ),
+            new(-W * 0.96f, roofY, cabinRearZ), new(W * 0.96f, roofY, cabinRearZ),
             new(W * 0.95f, Belt + 0.10f, L - 0.50f), new(-W * 0.95f, Belt + 0.10f, L - 0.50f));
         Quad(shell, shellMat,
             new(-W * 0.95f, Belt + 0.10f, L - 0.50f), new(W * 0.95f, Belt + 0.10f, L - 0.50f),
@@ -107,19 +107,17 @@ public static class CarArt
             Quad(shell, shellMat,
                 new(x, Under, frontZ), new(x, Belt, frontZ),
                 new(x, Belt, L), new(x, Under, L));
+            // full-height side glass — the greenhouse prism is glass on all sides
+            // below the roof (a body-colored C-pillar band above it read as stray
+            // red fins from behind)
             Quad(glassTool, glassMat,
                 new(x, Belt + H * 0.15f, frontInnerZ + 0.05f), new(x, Belt + H * 0.15f, cabinRearZ),
-                new(x, Belt + H * 0.52f, cabinRearZ),
-                new(x, Belt + H * 0.52f, frontInnerZ + 0.05f));
-            // painted C-pillar / upper cabin side above the window band
-            Quad(shell, shellMat,
-                new(x, Belt + H * 0.52f, frontInnerZ + 0.05f), new(x, Belt + H * 0.52f, cabinRearZ),
                 new(x, roofY, cabinRearZ),
-                new(x, roofY, cabinFrontZ));
-            // rear-quarter haunch: closes the side between the C-pillar and the
+                new(x, roofY, frontInnerZ + 0.05f));
+            // rear-quarter haunch: closes the side between the glass and the
             // deck, following the rear-glass edge line (prevents see-through gaps)
             Quad(shell, shellMat,
-                new(x, Belt + H * 0.52f, cabinRearZ), new(x, Belt + 0.10f, L - 0.50f),
+                new(x, roofY, cabinRearZ), new(x, Belt + 0.10f, L - 0.50f),
                 new(x, Belt - 0.02f, L - 0.30f),
                 new(x, Belt - 0.02f, cabinRearZ));
         }
@@ -447,7 +445,7 @@ public static class CarArt
 
         var hub = new MeshInstance3D
         {
-            Mesh = new CylinderMesh { TopRadius = radius * 0.2f, BottomRadius = radius * 0.2f, Height = 0.27f, RadialSegments = 8 },
+            Mesh = new CylinderMesh { TopRadius = radius * 0.14f, BottomRadius = radius * 0.14f, Height = 0.27f, RadialSegments = 8 },
             RotationDegrees = new Vector3(0, 0, 90),
         };
         hub.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.6f, 0.62f, 0.68f), Roughness = 0.4f, Metallic = 0.15f };
