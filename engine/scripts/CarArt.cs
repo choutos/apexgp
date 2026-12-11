@@ -87,14 +87,14 @@ public static class CarArt
         Quad(roofTool, roofMat,
             new(-W * 0.96f, roofY, cabinFrontZ), new(W * 0.96f, roofY, cabinFrontZ),
             new(W * 0.96f, roofY, cabinRearZ), new(-W * 0.96f, roofY, cabinRearZ));
-        // rear glass: slopes from the roof's rear edge down AND outward to the full
-        // body width — sealing the cabin's rear. (A glass narrower than the cabin
-        // opening left a dark hole that read as broken geometry from directly behind.)
+        // rear window: narrow notchback glass between the C-pillars — a full-width
+        // fastback read as a giant sail from directly behind
         Quad(glassTool, glassMat,
-            new(-W * 0.96f, roofY, cabinRearZ), new(W * 0.96f, roofY, cabinRearZ),
-            new(W * 0.95f, Belt + 0.10f, L - 0.50f), new(-W * 0.95f, Belt + 0.10f, L - 0.50f));
+            new(-W * 0.62f, roofY, cabinRearZ), new(W * 0.62f, roofY, cabinRearZ),
+            new(W * 0.66f, Belt + 0.10f, cabinRearZ + 0.7f), new(-W * 0.66f, Belt + 0.10f, cabinRearZ + 0.7f));
+        // body-colored deck fills the rest of the tail
         Quad(shell, shellMat,
-            new(-W * 0.95f, Belt + 0.10f, L - 0.50f), new(W * 0.95f, Belt + 0.10f, L - 0.50f),
+            new(-W * 0.66f, Belt + 0.10f, cabinRearZ + 0.7f), new(W * 0.66f, Belt + 0.10f, cabinRearZ + 0.7f),
             new(W * 0.88f, Belt - 0.02f, L - 0.30f), new(-W * 0.88f, Belt - 0.02f, L - 0.30f));
         Quad(shell, shellMat,
             new(-W * 0.88f, Belt - 0.02f, L - 0.30f), new(W * 0.88f, Belt - 0.02f, L - 0.30f),
@@ -114,10 +114,10 @@ public static class CarArt
                 new(x, Belt + H * 0.15f, frontInnerZ + 0.05f), new(x, Belt + H * 0.15f, cabinRearZ),
                 new(x, roofY, cabinRearZ),
                 new(x, roofY, frontInnerZ + 0.05f));
-            // rear-quarter haunch: closes the side between the glass and the
-            // deck, following the rear-glass edge line (prevents see-through gaps)
+            // rear-quarter haunch: closes the side between the C-pillar and the
+            // deck, following the rear-window edge line (prevents see-through gaps)
             Quad(shell, shellMat,
-                new(x, roofY, cabinRearZ), new(x, Belt + 0.10f, L - 0.50f),
+                new(x, roofY, cabinRearZ), new(x, Belt + 0.10f, cabinRearZ + 0.7f),
                 new(x, Belt - 0.02f, L - 0.30f),
                 new(x, Belt - 0.02f, cabinRearZ));
         }
