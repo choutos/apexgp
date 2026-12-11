@@ -118,6 +118,18 @@ public static class CarArt
                 new(x, Belt + H * 0.15f, frontInnerZ + 0.05f), new(x, Belt + H * 0.15f, cabinRearZ),
                 new(x, roofY, cabinRearZ),
                 new(x, roofY, frontInnerZ + 0.05f));
+            // A-pillar: seals the front corner between the windshield edge and the
+            // side glass (otherwise sky shows through)
+            Quad(shell, shellMat,
+                new(x * 0.80f, Belt + H * 0.02f, frontInnerZ), new(x, roofY, cabinFrontZ),
+                new(x, Belt + H * 0.15f, frontInnerZ + 0.05f),
+                new(x * 0.80f, Belt + H * 0.02f, frontInnerZ));
+            // C-pillar / rear quarter: seals the rear corner between the rear window
+            // and the side glass, continuing the window's rake out to the deck
+            Quad(shell, shellMat,
+                new(x * 0.63f, roofY, cabinRearZ), new(x * 0.67f, Belt + 0.10f, cabinRearZ + 0.7f),
+                new(x, Belt - 0.02f, L - 0.30f),
+                new(x, roofY, cabinRearZ));
             // rear-quarter haunch: closes the side between the C-pillar and the
             // deck, following the rear-window edge line (prevents see-through gaps)
             Quad(shell, shellMat,
