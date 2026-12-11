@@ -293,6 +293,138 @@ public partial class CarController : Node3D
         SteerInput = _steerCurrent;
     }
 
+    /// <summary>Tire smoke + skid marks: CPU-particle smoke at the rear wheels and a
+    /// short ribbon trail on the asphalt whenever the rears are sliding.</summary>
+    private readonly Vector3[] _lastSkid = new Vector3[2];
+    private readonly bool[] _hasLastSkid = new bool[2];
+    private readonly CpuParticles3D?[] _smoke = new CpuParticles3D?[2];
+    private readonly List<(Vector3 a, Vector3 b)> _skidTrail = new();
+    private MeshInstance3D? _skidNode;
+    private ImmediateMesh? _skidMesh;
+    private bool _skidDirty;
+    private static readonly Vector3[] RearMounts =
+    {
+        new(-0.75f, 0f, 1.25f), new(0.75f, 0f, 1.25f),
+    };
+
+    private static StandardMaterial3D SkidMaterial()
+    {
+        return new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.04f, 0.04f, 0.05f, 0.4f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        };
+    }
+
+    private void UpdateTireFeedback(double delta)
+    {
+        var sim = _vehicle;
+        if (sim == null || _visual == null) return;
+        double speed = sim.SpeedKmh;
+        bool moving = speed > 18;
+        var quat = new Godot.Quaternion(sim.Orientation.X, sim.Orientation.Y, sim.Orientation.Z, sim.Orientation.W);
+
+        for (int wi = 0; wi < 2; wi++)
+        {
+            int w = 2 + wi;
+            var wheel = sim.Wheels[w];
+            bool slipping = System.Math.Abs(wheel.SlipRatio) > 0.28 ||
+                            System.Math.Abs(wheel.SlipAngleDeg) > 11;
+            bool smoking = slipping && moving;
+
+            // smoke emitter (lazily built, attached to the car visual)
+            if (_smoke[wi] == null)
+            {
+                var smokeMat = new StandardMaterial3D
+                {
+                    AlbedoColor = new Color(0.82f, 0.82f, 0.84f, 0.30f),
+                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
+                    VertexColorUseAsAlbedo = true,
+                };
+                var quad = new QuadMesh { Size = new Vector2(0.55f, 0.55f), Material = smokeMat };
+                _smoke[wi] = new CpuParticles3D
+                {
+                    Amount = 26,
+                    Lifetime = 0.75,
+                    Emitting = false,
+                    LocalCoords = false,
+                    Direction = new Vector3(0, 1, 0),
+                    Spread = 18,
+                    InitialVelocityMin = 1.2f,
+                    InitialVelocityMax = 3.0f,
+                    Gravity = new Vector3(0, -1.2f, 0),
+                    ScaleAmountMin = 0.7f,
+                    ScaleAmountMax = 2.4f,
+                    Color = new Color(0.82f, 0.82f, 0.84f, 0.32f),
+                    Mesh = quad,
+                    Position = new Vector3(RearMounts[wi].X, -0.5f, RearMounts[wi].Z),
+                };
+                _visual.Root.AddChild(_smoke[wi]);
+            }
+            _smoke[wi]!.Emitting = smoking;
+
+            // skid trail (world-space ribbon behind each sliding rear wheel)
+            if (smoking)
+            {
+                var mount = new Vector3(RearMounts[wi].X, 0f, RearMounts[wi].Z);
+                var world = new Vector3(sim.Position.X, sim.Position.Y, sim.Position.Z) + new Godot.Basis(quat) * mount;
+                world = new Vector3(world.X, 0.03f, world.Z);
+                if (_hasLastSkid[wi])
+                {
+                    float d = (_lastSkid[wi] - world).Length();
+                    if (d > 0.3f && d < 5f)
+                    {
+                        _skidTrail.Add((_lastSkid[wi], world));
+                        if (_skidTrail.Count > 360) _skidTrail.RemoveAt(0);
+                        _skidDirty = true;
+                    }
+                }
+                _lastSkid[wi] = world;
+                _hasLastSkid[wi] = true;
+            }
+            else
+            {
+                _hasLastSkid[wi] = false;
+            }
+        }
+
+        if (_skidDirty) RebuildSkidMesh();
+    }
+
+    private void RebuildSkidMesh()
+    {
+        _skidDirty = false;
+        if (_skidMesh == null)
+        {
+            _skidMesh = new ImmediateMesh();
+            _skidNode = new MeshInstance3D { Mesh = _skidMesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            _skidNode.MaterialOverride = SkidMaterial();
+            GetParent().AddChild(_skidNode);
+        }
+        _skidMesh.ClearSurfaces();
+        if (_skidTrail.Count == 0) return;
+        _skidMesh.SurfaceBegin(Godot.Mesh.PrimitiveType.Triangles, SkidMaterial());
+        var up = Vector3.Up;
+        foreach (var (a, b) in _skidTrail)
+        {
+            var dir = b - a;
+            var side = new Vector3(-dir.Z, 0, dir.X);
+            if (side.LengthSquared() > 1e-6f) side = side.Normalized() * 0.14f;
+            var a0 = a - side; var a1 = a + side;
+            var b0 = b - side; var b1 = b + side;
+            foreach (var v in new[] { a0, a1, b1, a0, b1, b0 })
+            {
+                _skidMesh.SurfaceSetNormal(up);
+                _skidMesh.SurfaceAddVertex(v);
+            }
+        }
+        _skidMesh.SurfaceEnd();
+    }
+
     private void ApplySimToScene(double delta)
     {
         var sim = _vehicle;
@@ -311,5 +443,7 @@ public partial class CarController : Node3D
             _wheelRollAngle[i] = Mathf.Wrap(_wheelRollAngle[i] + (float)w.SpinRate * (float)delta, 0f, Mathf.Tau);
             _wheels[i].Rotation = new Vector3(-_wheelRollAngle[i], (float)w.SteerAngleRad, 0f);
         }
+
+        UpdateTireFeedback(delta);
     }
 }

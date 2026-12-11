@@ -37,9 +37,10 @@ public static class CarArt
         var shellMat = ShellMaterial(cfg, paint);
         var glassMat = new StandardMaterial3D
         {
-            AlbedoColor = new Color(0.18f, 0.24f, 0.30f),
-            Roughness = 0.35f,
-            Metallic = 0.15f,
+            // Dark tinted glass with a strong sky reflection.
+            AlbedoColor = new Color(0.10f, 0.14f, 0.20f),
+            Roughness = 0.08f,
+            Metallic = 0.55f,
         };
         // two-tone roof: pale rally-white — reads clean from above instead of a dark hole
         var roofMat = new StandardMaterial3D
@@ -268,8 +269,9 @@ public static class CarArt
         {
             AlbedoColor = Colors.White,
             AlbedoTexture = LiveryTexture(cfg, paint),
-            Roughness = 0.5f,
-            Metallic = 0.08f,
+            // Shiny car paint: crisp speculars under the sun, faint sky reflection.
+            Roughness = 0.34f,
+            Metallic = 0.16f,
             TextureFilter = BaseMaterial3D.TextureFilterEnum.NearestWithMipmaps,
         };
     }

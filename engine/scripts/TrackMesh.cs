@@ -142,6 +142,50 @@ public static class TrackMesh
         return root;
     }
 
+    /// <summary>
+    /// Horizon skyline: towers placed outside the circuit's bounding box, varied
+    /// height/width, window facades. Sells a big-city feel from the cockpit.
+    /// </summary>
+    private static void AddSkyline(Node3D root, TrackSurface track)
+    {
+        double minX = double.MaxValue, maxX = double.MinValue, minZ = double.MaxValue, maxZ = double.MinValue;
+        foreach (var s in track.Samples)
+        {
+            minX = System.Math.Min(minX, s.X); maxX = System.Math.Max(maxX, s.X);
+            minZ = System.Math.Min(minZ, s.Z); maxZ = System.Math.Max(maxZ, s.Z);
+        }
+        double cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+        double spanX = (maxX - minX) / 2 + 46, spanZ = (maxZ - minZ) / 2 + 46;
+        var rng = new System.Random(4242);
+        var bases = new[]
+        {
+            new Color(0.30f, 0.34f, 0.44f), new Color(0.36f, 0.38f, 0.48f),
+            new Color(0.42f, 0.42f, 0.50f), new Color(0.26f, 0.30f, 0.40f),
+        };
+        // ring of towers around the circuit
+        for (int t = 0; t < 22; t++)
+        {
+            double ang = t / 22.0 * System.Math.PI * 2;
+            double jitter = 0.82 + rng.NextDouble() * 0.55;
+            double dist = 1.0 + 0.18 * rng.NextDouble();
+            double px = cx + System.Math.Cos(ang) * spanX * jitter;
+            double pz = cz + System.Math.Sin(ang) * spanZ * jitter;
+            double w = 10 + rng.NextDouble() * 14;
+            double h = 12 + rng.NextDouble() * 46;
+            var tower = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3((float)w, (float)h, (float)(8 + rng.NextDouble() * 10)) },
+                Position = new Vector3((float)px, (float)(h / 2), (float)pz),
+            };
+            tower.MaterialOverride = Palette.Building(bases[t % bases.Length], t);
+            root.AddChild(tower);
+        }
+    }
+
+    /// <summary>
+    /// Horizon skyline: towers placed outside the circuit's bounding box, varied
+    /// height/width, window facades. Sells a big-city feel from the cockpit.
+    /// </summary>
     private static void AddScenery(Node3D root, TrackSurface track)
     {
         int n = track.Samples.Length;
@@ -274,6 +318,9 @@ public static class TrackMesh
             cloud.MaterialOverride = cloudMat;
             root.AddChild(cloud);
         }
+
+        // city skyline on the horizon: towers of varying height around the circuit
+        AddSkyline(root, track);
 
         // light poles
         for (int p = 0; p < 8; p++)

@@ -37,16 +37,19 @@ public partial class Main : Node3D
 
     public TrackSurface Track = null!;
     public SubViewport WorldViewport = null!;
+    private MinimapControl _minimap = null!;
     private bool _hudVisible = true;
 
     public override void _Ready()
     {
-        // PS1-style: render the 3D world into a 480×270 SubViewport, upscaled with
-        // nearest-neighbour filtering. HUD/career UI stays native-res above it.
+        // Render the 3D world into a 960×540 SubViewport, upscaled with
+        // nearest-neighbour filtering — crisp modern edges that keep a stylized
+        // look on big screens. HUD/career UI stays native-res above it.
         var vp = new SubViewport
         {
-            Size = new Vector2I(480, 270),
+            Size = new Vector2I(960, 540),
             AudioListenerEnable3D = false,
+            Msaa3D = Viewport.Msaa.Msaa4X,
         };
         vp.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
         var container = new SubViewportContainer
@@ -360,6 +363,56 @@ public partial class Main : Node3D
         _careerUi?.HideReplayBanner();
     }
 
+/// <summary>
+/// Top-right minimap: circuit outline, the player car and rival dots, in screen space.
+/// </summary>
+public sealed partial class MinimapControl : Control
+{
+    public TrackSurface Track = null!;
+    public System.Numerics.Vector3 Player;
+    public List<System.Numerics.Vector3> Rivals = new();
+
+    private static readonly Color Line = new(0.55f, 0.62f, 0.78f, 0.85f);
+    private static readonly Color Bg = new(0.03f, 0.06f, 0.14f, 0.45f);
+
+    public override void _Draw()
+    {
+        var size = Size;
+        var pad = 8f;
+        DrawRect(new Rect2(new Vector2(0, 0), size), Bg);
+        if (Track == null) return;
+
+        var pts = Track.Samples;
+        float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+        foreach (var s in pts)
+        {
+            minX = System.Math.Min(minX, (float)s.X); maxX = System.Math.Max(maxX, (float)s.X);
+            minZ = System.Math.Min(minZ, (float)s.Z); maxZ = System.Math.Max(maxZ, (float)s.Z);
+        }
+        float spanX = System.Math.Max(maxX - minX, 1f), spanZ = System.Math.Max(maxZ - minZ, 1f);
+        float scale = System.Math.Min((size.X - pad * 2) / spanX, (size.Y - pad * 2) / spanZ);
+        System.Numerics.Vector2 Map(float x, float z) => new(
+            pad + (x - minX) * scale + (size.X - pad * 2 - spanX * scale) / 2f,
+            pad + (maxZ - z) * scale + (size.Y - pad * 2 - spanZ * scale) / 2f);
+        Godot.Vector2 M(System.Numerics.Vector2 v) => new(v.X, v.Y);
+
+        var outline = new Godot.Vector2[pts.Length + 1];
+        for (int i = 0; i < pts.Length; i++)
+            outline[i] = M(Map((float)pts[i].X, (float)pts[i].Z));
+        outline[pts.Length] = outline[0];
+        DrawPolyline(outline, Line, 3f);
+
+        var start = M(Map((float)pts[0].X, (float)pts[0].Z));
+        DrawRect(new Rect2(start - new Vector2(4, 4), new Vector2(8, 8)), new Color(1, 1, 1, 0.9f));
+
+        foreach (var r in Rivals)
+            DrawCircle(M(Map(r.X, r.Z)), 4f, new Color(0.6f, 0.7f, 0.9f));
+        var p = M(Map(Player.X, Player.Z));
+        DrawCircle(p, 5.5f, new Color(1f, 0.25f, 0.2f));
+        DrawArc(p, 7.5f, 0, Mathf.Tau, 24, new Color(1f, 1f, 1f, 0.9f), 1.5f);
+    }
+}
+
     public override void _Process(double delta)
     {
         UpdateShowroom(delta);
@@ -383,6 +436,15 @@ public partial class Main : Node3D
                 ? $"Lap 1 — {racer.Timer.CurrentLapTime:F2}s"
                 : $"Lap {racer.Laps + 1} — {racer.Timer.CurrentLapTime:F2}s   (best {racer.Timer.BestLap:F2}s)";
             _posLabel.Text = $"P{racer.Position}/{_race!.Racers.Count}";
+
+            // minimap refresh
+            _minimap.Track = Track;
+            _minimap.Player = sim.Position;
+            var rivals = new List<System.Numerics.Vector3>();
+            foreach (var r in _race.Racers)
+                if (!r.IsPlayer) rivals.Add(r.Car.Position);
+            _minimap.Rivals = rivals;
+            _minimap.QueueRedraw();
 
             string msg = _race.Phase switch
             {
@@ -440,8 +502,15 @@ public partial class Main : Node3D
                 AmbientLightColor = new Color(0.8f, 0.85f, 0.95f),
                 AmbientLightEnergy = 1.0f,
                 FogEnabled = true,
-                FogLightColor = new Color(0.66f, 0.74f, 0.84f),
-                FogDensity = 0.0008f,
+                FogLightColor = new Color(0.72f, 0.80f, 0.90f),
+                FogDensity = 0.0006f,
+                // Modern grading: filmic response + subtle bloom on bright paint/sky.
+                TonemapMode = Godot.Environment.ToneMapper.Filmic,
+                TonemapExposure = 1.05f,
+                GlowEnabled = true,
+                GlowIntensity = 0.45f,
+                GlowBloom = 0.08f,
+                GlowHdrThreshold = 1.15f,
             },
         };
         world.AddChild(env);
@@ -455,7 +524,10 @@ public partial class Main : Node3D
             LightColor = new Color(1.0f, 0.93f, 0.8f),
             LightEnergy = 1.3f,
             ShadowEnabled = true,
-            ShadowOpacity = 0.4f,
+            ShadowOpacity = 0.45f,
+            ShadowBlur = 1.2f,
+            DirectionalShadowMaxDistance = 320f,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
         };
         world.AddChild(sun);
 
@@ -682,6 +754,14 @@ public partial class Main : Node3D
         layer.AddChild(_rpmLabel);
         layer.AddChild(_lapLabel);
         layer.AddChild(_posLabel);
+
+        // minimap: track outline + car dots, top-right corner
+        _minimap = new MinimapControl
+        {
+            Position = new Vector2(660f, 22f),
+            Size = new Vector2(170f, 130f),
+        };
+        layer.AddChild(_minimap);
 
         _messageLabel = new Label
         {

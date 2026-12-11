@@ -63,6 +63,39 @@ public static class Palette
         return Textured(Texture(img), 1f);
     }
 
+    /// <summary>City-building facade: dark glass tower with a grid of lit windows.</summary>
+    public static StandardMaterial3D Building(Color baseColor, int variant)
+    {
+        const int S = 64;
+        var img = Godot.Image.CreateEmpty(S, S, false, Godot.Image.Format.Rgba8);
+        var rng = new System.Random(900 + variant);
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                // window grid: 8px cells, 2px mullions — lit windows sprinkle randomly
+                bool isWindow = x % 8 >= 1 && y % 8 >= 1;
+                double lit = rng.NextDouble();
+                Color c;
+                if (!isWindow)
+                    c = new Color(baseColor.R * 0.55f, baseColor.G * 0.55f, baseColor.B * 0.6f);
+                else if (lit < 0.30)
+                    c = new Color(0.95f, 0.88f, 0.62f);   // warm lit window
+                else if (lit < 0.55)
+                    c = new Color(0.55f, 0.65f, 0.80f);   // cool sky reflection
+                else
+                    c = new Color(0.08f, 0.10f, 0.15f);   // dark glass
+                img.SetPixel(x, y, c);
+            }
+        return new StandardMaterial3D
+        {
+            AlbedoColor = Colors.White,
+            AlbedoTexture = Texture(img),
+            Roughness = 0.65f,
+            Metallic = 0.35f,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.NearestWithMipmaps,
+        };
+    }
+
     /// <summary>Sandy run-off texture (subtle gravel tones — must not read as static).</summary>
     public static StandardMaterial3D Gravel()
     {
