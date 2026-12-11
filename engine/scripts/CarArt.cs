@@ -87,11 +87,14 @@ public static class CarArt
         Quad(roofTool, roofMat,
             new(-W * 0.62f, roofY, cabinFrontZ), new(W * 0.62f, roofY, cabinFrontZ),
             new(W * 0.62f, roofY, cabinRearZ), new(-W * 0.62f, roofY, cabinRearZ));
+        // rear glass: slopes from the roof's rear edge down AND outward to the full
+        // body width — sealing the cabin's rear. (A glass narrower than the cabin
+        // opening left a dark hole that read as broken geometry from directly behind.)
         Quad(glassTool, glassMat,
-            new(-W * 0.70f, roofY - 0.02f, cabinRearZ), new(W * 0.70f, roofY - 0.02f, cabinRearZ),
-            new(W * 0.78f, Belt + 0.10f, L - 0.50f), new(-W * 0.78f, Belt + 0.10f, L - 0.50f));
+            new(-W * 0.62f, roofY - 0.02f, cabinRearZ), new(W * 0.62f, roofY - 0.02f, cabinRearZ),
+            new(W * 0.95f, Belt + 0.10f, L - 0.50f), new(-W * 0.95f, Belt + 0.10f, L - 0.50f));
         Quad(shell, shellMat,
-            new(-W * 0.78f, Belt + 0.10f, L - 0.50f), new(W * 0.78f, Belt + 0.10f, L - 0.50f),
+            new(-W * 0.95f, Belt + 0.10f, L - 0.50f), new(W * 0.95f, Belt + 0.10f, L - 0.50f),
             new(W * 0.88f, Belt - 0.02f, L - 0.30f), new(-W * 0.88f, Belt - 0.02f, L - 0.30f));
         Quad(shell, shellMat,
             new(-W * 0.88f, Belt - 0.02f, L - 0.30f), new(W * 0.88f, Belt - 0.02f, L - 0.30f),
@@ -113,6 +116,12 @@ public static class CarArt
                 new(x, Belt + H * 0.52f, frontInnerZ + 0.05f), new(x, Belt + H * 0.52f, cabinRearZ),
                 new(x, roofY, cabinRearZ),
                 new(x, roofY, cabinFrontZ));
+            // rear-quarter haunch: closes the side between the C-pillar and the
+            // deck, following the rear-glass edge line (prevents see-through gaps)
+            Quad(shell, shellMat,
+                new(x, Belt + H * 0.52f, cabinRearZ), new(x, Belt + 0.10f, L - 0.50f),
+                new(x, Belt - 0.02f, L - 0.30f),
+                new(x, Belt - 0.02f, cabinRearZ));
         }
 
         // --- front (tapered), full rear panel, rear glass, underside ---
