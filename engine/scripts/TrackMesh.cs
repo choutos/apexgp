@@ -186,7 +186,7 @@ public static class TrackMesh
             double jitter = 0.82 + rng.NextDouble() * 0.55;
             double px = cx + System.Math.Cos(ang) * spanX * jitter;
             double pz = cz + System.Math.Sin(ang) * spanZ * jitter;
-            if (!ClearOfTrack(track, px, pz, hw + 18)) continue;
+            if (!ClearOfTrack(track, px, pz, track.HalfWidth + 18)) continue;
             double w = 10 + rng.NextDouble() * 14;
             double h = 12 + rng.NextDouble() * 46;
             var tower = new MeshInstance3D
