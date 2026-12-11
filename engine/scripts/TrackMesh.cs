@@ -286,27 +286,18 @@ public static class TrackMesh
             }
             root.AddChild(pit); // BISECT-B unconditional
         }
-        // billboards along the track
+        // billboards — rendered at the obstacle positions (shared with the race physics)
         var rng = new System.Random(2026);
         Color[] board1 = { new(0.85f, 0.18f, 0.15f), new(0.12f, 0.42f, 0.85f), new(0.95f, 0.75f, 0.1f), new(0.12f, 0.7f, 0.4f) };
         Color[] board2 = { new(0.95f, 0.95f, 0.9f), new(0.15f, 0.15f, 0.17f), new(0.16f, 0.16f, 0.18f), new(0.92f, 0.92f, 0.9f) };
-        for (int b = 0; b < 6; b++)
+        foreach (var ob in track.Obstacles)
         {
-            int i = (int)((b + 0.5) * n / 6.0) % n;
+            if (ob.Kind != 2) continue;
+            int b = ob.Variant;
+            int i = ob.SampleIndex % n;
             var s = track.Samples[i];
-            double side = b % 2 == 0 ? -1 : 1;
-            double dist = hw + 4.5;
             float yaw = (float)System.Math.Atan2(-s.DirX, -s.DirZ) + Mathf.Pi / 2f + 0.9f;
-            float cx = 0, cz = 0;
-            bool clear = false;
-            for (int attempt = 0; attempt < 6 && !clear; attempt++)
-            {
-                cx = (float)(s.X + s.RightX * dist * side);
-                cz = (float)(s.Z + s.RightZ * dist * side);
-                clear = ClearOfTrack(track, cx, cz, hw + 5.0);
-                if (!clear) dist += 6.0;
-            }
-            if (!clear) continue;
+            float cx = (float)ob.X, cz = (float)ob.Z;
             foreach (float px in new[] { -2.4f, 2.4f })
             {
                 var post = new MeshInstance3D
@@ -352,27 +343,24 @@ public static class TrackMesh
         // city skyline on the horizon: towers of varying height around the circuit
         AddSkyline(root, track);
 
-        // light poles — near the edge, but never on another section of track
-        for (int p = 0; p < 8; p++)
+        // light poles — rendered at the obstacle positions (shared with the race physics)
+        foreach (var ob in track.Obstacles)
         {
-            int i = (int)((p + 0.2) * n / 8.0) % n;
+            if (ob.Kind != 1) continue;
+            int i = ob.SampleIndex % n;
             var s = track.Samples[i];
-            double side = p % 2 == 0 ? 1 : -1;
-            if (!ClearOfTrack(track, s.X + s.RightX * (hw + 1.8) * side,
-                              s.Z + s.RightZ * (hw + 1.8) * side, hw + 2.5)) continue;
+            double side = s.RightX * (ob.X - s.X) + s.RightZ * (ob.Z - s.Z) >= 0 ? 1 : -1;
             var pole = new MeshInstance3D
             {
                 Mesh = new CylinderMesh { TopRadius = 0.07f, BottomRadius = 0.09f, Height = 5f, RadialSegments = 6 },
-                Position = new Vector3((float)(s.X + s.RightX * (hw + 1.8) * side), 2.5f,
-                                       (float)(s.Z + s.RightZ * (hw + 1.8) * side)),
+                Position = new Vector3((float)ob.X, 2.5f, (float)ob.Z),
             };
             pole.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.62f, 0.63f, 0.66f), Metallic = 0.5f, Roughness = 0.5f };
             root.AddChild(pole);
             var head = new MeshInstance3D
             {
                 Mesh = new BoxMesh { Size = new Vector3(0.7f, 0.18f, 0.4f) },
-                Position = new Vector3((float)(s.X + s.RightX * (hw + 1.4) * side), 5.0f,
-                                       (float)(s.Z + s.RightZ * (hw + 1.4) * side)),
+                Position = new Vector3((float)(ob.X - s.RightX * 0.4 * side), 5.0f, (float)(ob.Z - s.RightZ * 0.4 * side)),
             };
             head.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.93f, 0.8f), EmissionEnabled = true, Emission = new Color(0.7f, 0.68f, 0.5f) };
             root.AddChild(head);
@@ -397,31 +385,14 @@ public static class TrackMesh
             root.AddChild(hill);
         }
 
-        // trees with varied sizes — far enough from the racing line AND away from
-        // the grid area so they never clip the chase camera
+        // trees — rendered at the obstacle positions (shared with the race physics)
         var treeMat = new StandardMaterial3D { AlbedoColor = new Color(0.14f, 0.36f, 0.17f), Roughness = 1f };
         var treeMat2 = new StandardMaterial3D { AlbedoColor = new Color(0.19f, 0.42f, 0.14f), Roughness = 1f };
         var trunkMat = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.22f, 0.12f) };
-        for (int t = 0; t < System.Math.Max(40, n / 4); t++)
+        foreach (var ob in track.Obstacles)
         {
-            int i = rng.Next(n);
-            if (i < 10 || i > n - 10) continue; // keep the grid area clear
-            var s = track.Samples[i];
-            double side = rng.NextDouble() > 0.5 ? 1 : -1;
-            // step the distance outward until the spot is clear of every track
-            // section — lateral offsets alone can land on another loop of the circuit
-            double dist = hw + 9.0 + rng.NextDouble() * 18.0;
-            double tx = 0, tz = 0;
-            bool clear = false;
-            for (int attempt = 0; attempt < 6 && !clear; attempt++)
-            {
-                tx = s.X + s.RightX * dist * side;
-                tz = s.Z + s.RightZ * dist * side;
-                clear = ClearOfTrack(track, tx, tz, hw + 4.0);
-                if (!clear) dist += 7.0;
-            }
-            if (!clear) continue; // fully blocked: skip this slot
-            double scale = 0.7 + rng.NextDouble() * 1.1;
+            if (ob.Kind != 0) continue;
+            double scale = ob.Scale;
 
             var tree = new Node3D();
             var trunk = new MeshInstance3D
@@ -438,9 +409,9 @@ public static class TrackMesh
                 Position = new Vector3(0, 2.2f * (float)scale, 0),
                 Scale = new Vector3((float)scale, (float)scale, (float)scale),
             };
-            crown.MaterialOverride = t % 2 == 0 ? treeMat : treeMat2;
+            crown.MaterialOverride = ob.Variant % 2 == 0 ? treeMat : treeMat2;
             tree.AddChild(crown);
-            tree.Position = new Vector3((float)tx, 0f, (float)tz);
+            tree.Position = new Vector3((float)ob.X, 0f, (float)ob.Z);
             root.AddChild(tree);
         }
     }

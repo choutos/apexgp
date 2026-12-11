@@ -30,9 +30,11 @@ public static class Program
         Run("track.kanyuPass", TrackTests.Build_KanyuPassIsValid);
         Run("track.gripModel", TrackTests.GripModel_OffTrackIsSlippery);
         Run("track.botCompletesLaps", TrackTests.Bot_CompletesThreeLapsOnTrack);
+        Run("track.obstaclesClear", TrackTests.Obstacles_ClearOfTrackAndRendered);
         Run("race.threeCarCompletes", RaceTests.ThreeCarRace_CompletesWithSaneOrdering);
         Run("race.carCarCollision", RaceTests.CarCarCollision_SeparatesWithoutDivergence);
         Run("race.wallClamp", RaceTests.WallClamp_PreventsInfieldCuts);
+        Run("race.obstacleCollision", RaceTests.ObstacleCollision_PushesCarOut);
         Run("race.replayRecorder", RaceTests.ReplayRecorder_CapturesAndRoundTrips);
         Run("career.buyTuneConfig", CareerTests.BuyTuneAndInspectConfig);
         Run("career.buyRejectsWhenBroke", CareerTests.BuyRejectsWhenBroke);

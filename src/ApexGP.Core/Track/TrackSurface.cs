@@ -52,6 +52,10 @@ public sealed class TrackSurface : ITrackSurface
     public double TotalLength;
     public double HalfWidth;
 
+    /// <summary>Roadside obstacles with collision: trees (kind 0), light poles (1), billboards (2).</summary>
+    public sealed record TrackObstacle(double X, double Z, double Radius, int Kind, double Scale, int Variant, int SampleIndex);
+    public List<TrackObstacle> Obstacles = new();
+
     private const double SampleSpacing = 4.0;   // m between centreline samples
 
     public static TrackSurface Build(TrackData data)
@@ -173,7 +177,103 @@ public sealed class TrackSurface : ITrackSurface
             }
         t.SpeedTargets = vlim;
 
+        GenerateObstacles(t);
         return t;
+    }
+
+    /// <summary>
+    /// Roadside obstacles (trees, light poles, billboards) — placed deterministically
+    /// so the shell renders exactly these positions and the race sim collides against
+    /// them. Every placement is checked against the full centreline: a lateral offset
+    /// from one sample can otherwise land on another loop of the circuit.
+    /// </summary>
+    private static void GenerateObstacles(TrackSurface t)
+    {
+        var samples = t.Samples;
+        int n = samples.Length;
+        double hw = t.HalfWidth;
+        var rng = new System.Random(4242);
+
+        static bool Clear(TrackSample[] all, double x, double z, double clear)
+        {
+            double r2 = clear * clear;
+            foreach (var s in all)
+            {
+                double dx = s.X - x, dz = s.Z - z;
+                if (dx * dx + dz * dz < r2) return false;
+            }
+            return true;
+        }
+
+        static int Nearest(TrackSample[] all, double x, double z)
+        {
+            int best = 0; double best2 = double.MaxValue;
+            for (int i = 0; i < all.Length; i++)
+            {
+                double dx = all[i].X - x, dz = all[i].Z - z, d2 = dx * dx + dz * dz;
+                if (d2 < best2) { best2 = d2; best = i; }
+            }
+            return best;
+        }
+
+        // trees — the dominant roadside obstacle
+        int treeCount = System.Math.Max(24, n / 8);
+        for (int i = 0; i < treeCount; i++)
+        {
+            int idx = rng.Next(n);
+            if (idx < 10 || idx > n - 10) continue; // keep the grid area clear
+            var s = samples[idx];
+            double side = rng.NextDouble() > 0.5 ? 1 : -1;
+            // near the start straight the pit hall (hw+8) and grandstand (hw+10)
+            // live on the sides — push trees out of that zone entirely
+            bool nearStart = idx < 45 || idx > n - 45;
+            double dist = hw + (nearStart ? 16.0 + rng.NextDouble() * 12.0 : 9.0 + rng.NextDouble() * 18.0);
+            double ox = 0, oz = 0;
+            bool clear = false;
+            for (int attempt = 0; attempt < 6 && !clear; attempt++)
+            {
+                ox = s.X + s.RightX * dist * side;
+                oz = s.Z + s.RightZ * dist * side;
+                clear = Clear(samples, ox, oz, hw + 4.0);
+                if (!clear) dist += 7.0;
+            }
+            if (!clear) continue;
+            double scale = 0.7 + rng.NextDouble() * 1.1;
+            int variant = (int)(rng.NextDouble() * 2);
+            t.Obstacles.Add(new TrackObstacle(ox, oz, 0.55 * scale, 0, scale, variant, Nearest(samples, ox, oz)));
+        }
+
+        // light poles
+        for (int p = 0; p < 8; p++)
+        {
+            int idx = (int)((p + 0.2) * n / 8.0) % n;
+            var s = samples[idx];
+            double side = p % 2 == 0 ? 1 : -1;
+            double ox = s.X + s.RightX * (hw + 1.8) * side;
+            double oz = s.Z + s.RightZ * (hw + 1.8) * side;
+            if (!Clear(samples, ox, oz, hw + 2.5)) continue;
+            t.Obstacles.Add(new TrackObstacle(ox, oz, 0.18, 1, 1.0, 0, idx));
+        }
+
+        // billboards (6, spaced around the lap)
+        for (int b = 0; b < 6; b++)
+        {
+            int idx = (int)((b + 0.5) * n / 6.0) % n;
+            var s = samples[idx];
+            double side = b % 2 == 0 ? -1 : 1;
+            double dist = hw + 4.5;
+            double ox = 0, oz = 0;
+            bool clear = false;
+            for (int attempt = 0; attempt < 6 && !clear; attempt++)
+            {
+                ox = s.X + s.RightX * dist * side;
+                oz = s.Z + s.RightZ * dist * side;
+                clear = Clear(samples, ox, oz, hw + 5.0);
+                if (!clear) dist += 6.0;
+            }
+            if (!clear) continue;
+            t.Obstacles.Add(new TrackObstacle(ox, oz, 1.6, 2, 1.0, b, idx));
+        }
     }
 
     private static (double x, double z) Hermite(Vector2 a, Vector2 b, Vector2 t1, Vector2 t2, double u)

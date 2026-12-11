@@ -31,6 +31,7 @@ public sealed class RaceResult
 public sealed class RaceController
 {
     private readonly TrackSurface _track;
+    private List<TrackSurface.TrackObstacle>[] _obstaclesBySample = Array.Empty<List<TrackSurface.TrackObstacle>>();
     public int Laps { get; }
     public RacePhase Phase { get; private set; } = RacePhase.Formation;
     public double Time { get; private set; }
@@ -45,6 +46,13 @@ public sealed class RaceController
     {
         _track = track;
         Laps = laps;
+
+        // bucket obstacles by their nearest centreline sample so the collision
+        // pass only checks the ones near each car
+        _obstaclesBySample = new List<TrackSurface.TrackObstacle>[track.Samples.Length];
+        for (int i = 0; i < _obstaclesBySample.Length; i++) _obstaclesBySample[i] = new();
+        foreach (var ob in track.Obstacles)
+            _obstaclesBySample[((ob.SampleIndex % track.Samples.Length) + track.Samples.Length) % track.Samples.Length].Add(ob);
     }
 
     public Racer AddRacer(string name, VehicleConfig config, bool isPlayer, RacingLineFollower? ai, double lateralOffset)
@@ -124,6 +132,7 @@ public sealed class RaceController
                 }
                 ResolveCarCarCollisions();
                 ResolveWallContacts();
+                ResolveObstacleCollisions();
                 if (Racers.All(r => r.FinishTime <= Time))
                     Phase = RacePhase.Finished;
                 break;
@@ -239,6 +248,57 @@ public sealed class RaceController
                     (float)(s.DirX * WallMinSlide * dir + s.RightX * latAfterBounce),
                     car.Velocity.Y,
                     (float)(s.DirZ * WallMinSlide * dir + s.RightZ * latAfterBounce));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Car-vs-roadside-obstacle collisions (trees, poles, billboards): push the car
+    /// out along the contact normal and reflect the closing velocity with a small
+    /// restitution — the same pattern as the wall clamp.
+    /// </summary>
+    private void ResolveObstacleCollisions()
+    {
+        if (_obstaclesBySample.Length == 0) return;
+        int n = _obstaclesBySample.Length;
+        foreach (var r in Racers)
+        {
+            var car = r.Car;
+            r.SurfaceHint = _track.NearestIndex(car.Position.X, car.Position.Z, r.SurfaceHint);
+            for (int d = -30; d <= 30; d++)
+            {
+                var bucket = _obstaclesBySample[((r.SurfaceHint + d) % n + n) % n];
+                foreach (var ob in bucket)
+                {
+                    double dx = car.Position.X - ob.X, dz = car.Position.Z - ob.Z;
+                    double rr = 1.15 + ob.Radius; // car sphere + obstacle
+                    double d2 = dx * dx + dz * dz;
+                    if (d2 >= rr * rr) continue;
+                    double nx, nz;
+                    if (d2 < 1e-9)
+                    {
+                        // dead-centre contact: push along the car's forward direction
+                        var fwd = System.Numerics.Vector3.Transform(-System.Numerics.Vector3.UnitZ, car.Orientation);
+                        double len = System.Math.Sqrt(fwd.X * fwd.X + fwd.Z * fwd.Z);
+                        if (len < 1e-6) { nx = 1; nz = 0; }
+                        else { nx = fwd.X / len; nz = fwd.Z / len; }
+                    }
+                    else
+                    {
+                        double dist = System.Math.Sqrt(d2);
+                        nx = dx / dist; nz = dz / dist;
+                    }
+                    car.Position = new System.Numerics.Vector3(
+                        (float)(ob.X + nx * rr), car.Position.Y,
+                        (float)(ob.Z + nz * rr));
+                    double vClose = car.Velocity.X * nx + car.Velocity.Z * nz;
+                    if (vClose < 0)
+                        car.Velocity = new System.Numerics.Vector3(
+                            (float)(car.Velocity.X - nx * vClose * 1.5),
+                            car.Velocity.Y,
+                            (float)(car.Velocity.Z - nz * vClose * 1.5));
+                    r.ContactCooldown = 0.4;
+                }
             }
         }
     }

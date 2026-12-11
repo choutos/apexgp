@@ -37,10 +37,10 @@ public static class CarArt
         var shellMat = ShellMaterial(cfg, paint);
         var glassMat = new StandardMaterial3D
         {
-            // Dark tinted glass with a strong sky reflection.
-            AlbedoColor = new Color(0.10f, 0.14f, 0.20f),
-            Roughness = 0.08f,
-            Metallic = 0.55f,
+            // Tinted glass with a sky reflection — light enough to show the driver.
+            AlbedoColor = new Color(0.26f, 0.36f, 0.46f),
+            Roughness = 0.15f,
+            Metallic = 0.35f,
         };
         // two-tone roof: pale rally-white — reads clean from above instead of a dark hole
         var roofMat = new StandardMaterial3D
@@ -134,6 +134,48 @@ public static class CarArt
         root.AddChild(new MeshInstance3D { Mesh = underTool.Commit() });
         root.AddChild(new MeshInstance3D { Mesh = roofTool.Commit() });
 
+        // --- cockpit interior: floor plate + driver, visible through the glass ---
+        // (a lit interior behind the windows is what makes the shell read as a car
+        // instead of "broken geometry" — the glass used to show pure darkness)
+        var cabinMidZ = (cabinFrontZ + cabinRearZ) / 2;
+        var interiorMat = new StandardMaterial3D { AlbedoColor = new Color(0.16f, 0.16f, 0.18f), Roughness = 0.9f };
+        var cabinFloor = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(W * 1.5f, 0.03f, (cabinFrontZ - cabinRearZ) * 0.9f) },
+            Position = new Vector3(0, Belt + 0.02f, cabinMidZ),
+        };
+        cabinFloor.MaterialOverride = interiorMat;
+        root.AddChild(cabinFloor);
+        var helmetMat = new StandardMaterial3D { AlbedoColor = new Color(0.92f, 0.9f, 0.82f), Roughness = 0.25f };
+        var helmet = new MeshInstance3D
+        {
+            Mesh = new SphereMesh { Radius = 0.145f, Height = 0.29f, RadialSegments = 10, Rings = 6 },
+            Position = new Vector3(-0.08f, Belt + H * 0.42f, cabinMidZ - 0.25f),
+        };
+        helmet.MaterialOverride = helmetMat;
+        root.AddChild(helmet);
+        var visor = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(0.16f, 0.055f, 0.05f) },
+            Position = new Vector3(-0.08f, Belt + H * 0.42f, cabinMidZ - 0.42f),
+        };
+        visor.MaterialOverride = detailMat;
+        root.AddChild(visor);
+        var torso = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(0.4f, 0.26f, 0.3f) },
+            Position = new Vector3(-0.08f, Belt + H * 0.2f, cabinMidZ - 0.1f),
+        };
+        torso.MaterialOverride = interiorMat;
+        root.AddChild(torso);
+        var hoop = new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = 0.03f, BottomRadius = 0.03f, Height = 0.55f, RadialSegments = 6 },
+            Position = new Vector3(0, Belt + H * 0.55f, cabinRearZ + 0.12f),
+        };
+        hoop.MaterialOverride = detailMat;
+        root.AddChild(hoop);
+
         // --- nose lower wedge (front bumper) ---
         var noseTool = new SurfaceTool();
         noseTool.Begin(Godot.Mesh.PrimitiveType.Triangles);
@@ -141,6 +183,15 @@ public static class CarArt
             new(-W, Belt - 0.34f, frontZ), new(W, Belt - 0.34f, frontZ),
             new(W, noseTipY - 0.10f, frontZ), new(-W, noseTipY - 0.10f, frontZ));
         root.AddChild(new MeshInstance3D { Mesh = noseTool.Commit() });
+
+        // --- front splitter (aero box that grounds the stance) ---
+        var splitter = new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(W * 2.05f, 0.05f, 0.34f) },
+            Position = new Vector3(0, Under + 0.03f, frontZ + 0.2f),
+        };
+        splitter.MaterialOverride = detailMat;
+        root.AddChild(splitter);
 
         // --- fender flares over the wheels ---
         float wb = (float)cfg.Wheels[0].MountLocal.Z, wr = (float)cfg.Wheels[0].Radius;
@@ -155,6 +206,18 @@ public static class CarArt
                 flare.MaterialOverride = shellMat;
                 root.AddChild(flare);
             }
+
+        // --- side skirts between the wheels ---
+        foreach (int sgn in new[] { -1, 1 })
+        {
+            var skirt = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(0.08f, 0.1f, (wb - 0.45f) * 2f) },
+                Position = new Vector3(sgn * (W + 0.02f), Under + 0.06f, 0),
+            };
+            skirt.MaterialOverride = detailMat;
+            root.AddChild(skirt);
+        }
 
         // --- lights, grille, exhaust, mirrors ---
         var headMat = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.95f, 0.88f), EmissionEnabled = true, Emission = new Color(0.85f, 0.85f, 0.7f) };
@@ -335,22 +398,30 @@ public static class CarArt
         tire.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.07f, 0.07f, 0.08f), Roughness = 0.92f };
         root.AddChild(tire);
 
-        var rimMat = new StandardMaterial3D { AlbedoColor = new Color(0.78f, 0.8f, 0.86f), Roughness = 0.28f, Metallic = 0.85f };
+        var rimMat = new StandardMaterial3D { AlbedoColor = new Color(0.88f, 0.89f, 0.93f), Roughness = 0.22f, Metallic = 0.9f };
+        var discMat = new StandardMaterial3D { AlbedoColor = new Color(0.18f, 0.18f, 0.2f), Roughness = 0.4f, Metallic = 0.7f };
         var rim = new MeshInstance3D
         {
-            Mesh = new CylinderMesh { TopRadius = radius * 0.66f, BottomRadius = radius * 0.66f, Height = 0.24f, RadialSegments = 10 },
+            Mesh = new CylinderMesh { TopRadius = radius * 0.68f, BottomRadius = radius * 0.68f, Height = 0.24f, RadialSegments = 10 },
             RotationDegrees = new Vector3(0, 0, 90),
         };
         rim.MaterialOverride = rimMat;
         root.AddChild(rim);
+        var disc = new MeshInstance3D
+        {
+            Mesh = new CylinderMesh { TopRadius = radius * 0.52f, BottomRadius = radius * 0.52f, Height = 0.17f, RadialSegments = 12 },
+            RotationDegrees = new Vector3(0, 0, 90),
+        };
+        disc.MaterialOverride = discMat;
+        root.AddChild(disc);
 
         for (int s = 0; s < 5; s++)
         {
             float ang = s / 5f * Mathf.Tau;
             var spoke = new MeshInstance3D
             {
-                Mesh = new BoxMesh { Size = new Vector3(0.03f, radius * 1.15f, radius * 0.9f) },
-                Position = new Vector3(0f, Mathf.Cos(ang) * radius * 0.42f, Mathf.Sin(ang) * radius * 0.42f),
+                Mesh = new BoxMesh { Size = new Vector3(0.05f, radius * 1.2f, radius * 0.62f) },
+                Position = new Vector3(0f, Mathf.Cos(ang) * radius * 0.34f, Mathf.Sin(ang) * radius * 0.34f),
                 Rotation = new Vector3(0, 0, ang + Mathf.Pi / 2f),
             };
             spoke.MaterialOverride = rimMat;

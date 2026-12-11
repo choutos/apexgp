@@ -103,6 +103,29 @@ public static class RaceTests
         Console.WriteLine($"      (max lateral offset {maxLat:F1} m, wall at {wallLat:F1} m)");
     }
 
+    public static void ObstacleCollision_PushesCarOut()
+    {
+        var track = TrackCatalog.SunriseLoop();
+        var race = new RaceController(track, laps: 1);
+        var car = race.AddRacer("CRASHER", VehicleConfig.PrototypeGtB(), isPlayer: false, ai: null, lateralOffset: 0.0).Car;
+        var ob = track.Obstacles[0];
+        // drop the car right on top of the obstacle (obstacle collisions only run
+        // while the race is Racing — Formation holds physics off)
+        car.Position = new System.Numerics.Vector3((float)(ob.X + 0.3), 1.0f, (float)ob.Z);
+        car.Orientation = System.Numerics.Quaternion.Identity;
+        car.Surface = track;
+        car.Throttle = 0.0;
+
+        double dt = 1.0 / 120.0;
+        for (int i = 0; i < 300; i++) race.Step(dt, null);
+
+        double dx = car.Position.X - ob.X, dz = car.Position.Z - ob.Z;
+        double dist = System.Math.Sqrt(dx * dx + dz * dz);
+        Checks.Check(dist >= 1.10 + ob.Radius - 0.05, $"car still inside obstacle at {dist:F2} m");
+        Checks.Check(!car.Diverged, "obstacle collision caused divergence");
+        Console.WriteLine($"      (car settled {dist:F2} m from obstacle centre)");
+    }
+
     public static void ReplayRecorder_CapturesAndRoundTrips()
     {
         var track = TrackCatalog.SunriseLoop();

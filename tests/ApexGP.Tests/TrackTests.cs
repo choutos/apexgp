@@ -72,6 +72,27 @@ public static class TrackTests
         Checks.Check(grass < 0.6, $"grass grip should be ~0.45, got {grass:F2}");
     }
 
+    public static void Obstacles_ClearOfTrackAndRendered()
+    {
+        foreach (var (name, track) in new[] { ("sunrise", TrackCatalog.SunriseLoop()), ("dolphin", TrackCatalog.DolphinRing()), ("kanyu", TrackCatalog.KanyuPass()) })
+        {
+            Checks.Check(track.Obstacles.Count > 8, $"{name}: too few obstacles generated ({track.Obstacles.Count})");
+            foreach (var ob in track.Obstacles)
+            {
+                double minD2 = double.MaxValue;
+                foreach (var s in track.Samples)
+                {
+                    double dx = s.X - ob.X, dz = s.Z - ob.Z, d2 = dx * dx + dz * dz;
+                    if (d2 < minD2) minD2 = d2;
+                }
+                Checks.Check(minD2 >= System.Math.Pow(track.HalfWidth + 3.8, 2),
+                    $"{name}: obstacle kind {ob.Kind} sits {System.Math.Sqrt(minD2):F1} m from the centreline (< hw+3.8)");
+            }
+            int trees = track.Obstacles.Count(o => o.Kind == 0);
+            Console.WriteLine($"      ({name}: {track.Obstacles.Count} obstacles, {trees} trees)");
+        }
+    }
+
     public static void Bot_CompletesThreeLapsOnTrack()
     {
         var t = TrackCatalog.SunriseLoop();
