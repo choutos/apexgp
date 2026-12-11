@@ -180,13 +180,6 @@ public static class CarArt
         };
         torso.MaterialOverride = interiorMat;
         root.AddChild(torso);
-        var hoop = new MeshInstance3D
-        {
-            Mesh = new CylinderMesh { TopRadius = 0.03f, BottomRadius = 0.03f, Height = 0.55f, RadialSegments = 6 },
-            Position = new Vector3(0, Belt + H * 0.55f, cabinRearZ + 0.12f),
-        };
-        hoop.MaterialOverride = detailMat;
-        root.AddChild(hoop);
 
         // --- nose lower wedge (front bumper) ---
         var noseTool = new SurfaceTool();
@@ -254,12 +247,11 @@ public static class CarArt
         }
         Add(root, new BoxMesh { Size = new Vector3(0.9f, 0.16f, 0.08f) }, detailMat, 0f, Belt - 0.22f, frontZ - 0.03f); // grille
         Add(root, new BoxMesh { Size = new Vector3(1.5f, 0.10f, 0.30f) }, detailMat, 0f, Under + 0.03f, L - 0.05f);      // diffuser
-        Add(root, new BoxMesh { Size = new Vector3(W * 1.7f, 0.05f, 0.16f) }, detailMat, 0f, Belt + 0.02f, L - 0.04f);  // ducktail lip
         foreach (float ex in new[] { -0.3f, 0.3f })
             Add(root, new CylinderMesh { TopRadius = 0.035f, BottomRadius = 0.035f, Height = 0.09f, RadialSegments = 6 },
                 chromeMat, ex, Under + 0.14f, L - 0.02f);
         foreach (float msx in new[] { -1f, 1f })
-            Add(root, new BoxMesh { Size = new Vector3(0.05f, 0.06f, 0.04f) }, detailMat, msx * (W + 0.04f), Belt + 0.06f, frontInnerZ + 0.05f);
+            Add(root, new BoxMesh { Size = new Vector3(0.04f, 0.05f, 0.035f) }, detailMat, msx * (W + 0.01f), Belt + 0.03f, frontInnerZ + 0.02f);
 
         // ---- fake ambient shadow: vertex-colored octagon blob, pinned just above
         //      the ground (the resting CoG sits ~0.5 above the track plane, so the
