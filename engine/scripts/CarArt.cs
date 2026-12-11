@@ -37,10 +37,11 @@ public static class CarArt
         var shellMat = ShellMaterial(cfg, paint);
         var glassMat = new StandardMaterial3D
         {
-            // Tinted glass with a sky reflection — light enough to show the driver.
-            AlbedoColor = new Color(0.26f, 0.36f, 0.46f),
-            Roughness = 0.15f,
-            Metallic = 0.35f,
+            // Tinted glass, MATTE: a glossy specular mirrors the sky and reads as a
+            // sky-hole in the chase view — keep roughness high so it reads dark.
+            AlbedoColor = new Color(0.16f, 0.22f, 0.28f),
+            Roughness = 0.55f,
+            Metallic = 0.05f,
         };
         // tone-on-tone roof: the paint darkened — a white roof vanishes against a
         // pale sky, which made the greenhouse read as missing
