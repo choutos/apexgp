@@ -209,81 +209,83 @@ public static class TrackMesh
         double hw = track.HalfWidth;
         var start = track.Samples[0];
 
-        // grandstand behind the start straight
-        var stand = new Node3D();
-        var standMat = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.57f, 0.62f), Roughness = 0.8f };
-        for (int step = 0; step < 4; step++)
+        if (ClearOfTrack(track, start.X + start.RightX * (hw + 10), start.Z + start.RightZ * (hw + 10), hw + 8))
         {
-            var row = new MeshInstance3D
+            // grandstand behind the start straight
+            var stand = new Node3D();
+            var standMat = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.57f, 0.62f), Roughness = 0.8f };
+            for (int step = 0; step < 4; step++)
             {
-                Mesh = new BoxMesh { Size = new Vector3(16f, 0.8f, 2.2f) },
-                Position = new Vector3(0f, 0.4f + step * 0.8f, step * 2.0f),
-            };
-            row.MaterialOverride = standMat;
-            stand.AddChild(row);
-        }
-        // solid back wall closes the stand silhouette
-        var backWall = new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = new Vector3(16f, 4.0f, 0.3f) },
-            Position = new Vector3(0f, 2.0f, 7.4f),
-        };
-        backWall.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.42f, 0.44f, 0.5f), Roughness = 0.85f };
-        stand.AddChild(backWall);
-        var roof = new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = new Vector3(16.4f, 0.25f, 9.5f) },
-            Position = new Vector3(0f, 4.4f, 3.4f),
-        };
-        roof.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.32f, 0.12f), Roughness = 0.6f };
-        stand.AddChild(roof);
-        // roof support posts
-        foreach (float px in new[] { -7.8f, 7.8f })
-        {
-            var post = new MeshInstance3D
+                var row = new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(16f, 0.8f, 2.2f) },
+                    Position = new Vector3(0f, 0.4f + step * 0.8f, step * 2.0f),
+                };
+                row.MaterialOverride = standMat;
+                stand.AddChild(row);
+            }
+            // solid back wall closes the stand silhouette
+            var backWall = new MeshInstance3D
             {
-                Mesh = new BoxMesh { Size = new Vector3(0.25f, 4.4f, 0.25f) },
-                Position = new Vector3(px, 2.2f, 0.2f),
+                Mesh = new BoxMesh { Size = new Vector3(16f, 4.0f, 0.3f) },
+                Position = new Vector3(0f, 2.0f, 7.4f),
             };
-            post.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.45f, 0.47f, 0.52f), Roughness = 0.6f };
-            stand.AddChild(post);
-        }
-        stand.Position = new Vector3((float)(start.X + start.RightX * (hw + 10)), 0f,
-                                     (float)(start.Z + start.RightZ * (hw + 10)));
-        if (ClearOfTrack(track, stand.Position.X, stand.Position.Z, hw + 8))
-            root.AddChild(stand);
-
-        // pit building opposite the grandstand — white hall with dark window bands
-        var pit = new Node3D();
-        pit.Position = new Vector3((float)(start.X - start.RightX * (hw + 9)), 0f,
-                                   (float)(start.Z - start.RightZ * (hw + 9)));
-        var pitBody = new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = new Vector3(18f, 4.6f, 5f) },
-            Position = new Vector3(0f, 2.3f, 0f),
-        };
-        pitBody.MaterialOverride = Palette.PitBuilding(new Color(0.72f, 0.72f, 0.74f));
-        pit.AddChild(pitBody);
-        var pitRoof = new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = new Vector3(18.6f, 0.35f, 5.6f) },
-            Position = new Vector3(0f, 4.78f, 0f),
-        };
-        pitRoof.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.26f, 0.29f), Roughness = 0.7f };
-        pit.AddChild(pitRoof);
-        foreach (int band in new[] { -1, 1 })
-        {
-            var win = new MeshInstance3D
+            backWall.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.42f, 0.44f, 0.5f), Roughness = 0.85f };
+            stand.AddChild(backWall);
+            var roof = new MeshInstance3D
             {
-                Mesh = new BoxMesh { Size = new Vector3(16.5f, 1.1f, 0.15f) },
-                Position = new Vector3(0f, 2.9f, band * 2.55f),
+                Mesh = new BoxMesh { Size = new Vector3(16.4f, 0.25f, 9.5f) },
+                Position = new Vector3(0f, 4.4f, 3.4f),
             };
-            win.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.16f, 0.2f), Roughness = 0.25f };
-            pit.AddChild(win);
+            roof.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.32f, 0.12f), Roughness = 0.6f };
+            stand.AddChild(roof);
+            // roof support posts
+            foreach (float px in new[] { -7.8f, 7.8f })
+            {
+                var post = new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(0.25f, 4.4f, 0.25f) },
+                    Position = new Vector3(px, 2.2f, 0.2f),
+                };
+                post.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.45f, 0.47f, 0.52f), Roughness = 0.6f };
+                stand.AddChild(post);
+            }
+            stand.Position = new Vector3((float)(start.X + start.RightX * (hw + 10)), 0f,
+                                         (float)(start.Z + start.RightZ * (hw + 10)));
+            root.AddChild(stand); // BISECT-B unconditional
         }
-        if (ClearOfTrack(track, pit.Position.X, pit.Position.Z, hw + 8))
-            root.AddChild(pit);
-
+        if (ClearOfTrack(track, start.X - start.RightX * (hw + 9), start.Z - start.RightZ * (hw + 9), hw + 8))
+        {
+            // pit building opposite the grandstand — white hall with dark window bands
+            var pit = new Node3D();
+            pit.Position = new Vector3((float)(start.X - start.RightX * (hw + 9)), 0f,
+                                       (float)(start.Z - start.RightZ * (hw + 9)));
+            var pitBody = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(18f, 4.6f, 5f) },
+                Position = new Vector3(0f, 2.3f, 0f),
+            };
+            pitBody.MaterialOverride = Palette.PitBuilding(new Color(0.72f, 0.72f, 0.74f));
+            pit.AddChild(pitBody);
+            var pitRoof = new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(18.6f, 0.35f, 5.6f) },
+                Position = new Vector3(0f, 4.78f, 0f),
+            };
+            pitRoof.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.25f, 0.26f, 0.29f), Roughness = 0.7f };
+            pit.AddChild(pitRoof);
+            foreach (int band in new[] { -1, 1 })
+            {
+                var win = new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(16.5f, 1.1f, 0.15f) },
+                    Position = new Vector3(0f, 2.9f, band * 2.55f),
+                };
+                win.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.16f, 0.2f), Roughness = 0.25f };
+                pit.AddChild(win);
+            }
+            root.AddChild(pit); // BISECT-B unconditional
+        }
         // billboards along the track
         var rng = new System.Random(2026);
         Color[] board1 = { new(0.85f, 0.18f, 0.15f), new(0.12f, 0.42f, 0.85f), new(0.95f, 0.75f, 0.1f), new(0.12f, 0.7f, 0.4f) };
