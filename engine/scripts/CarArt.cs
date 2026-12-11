@@ -92,13 +92,16 @@ public static class CarArt
         Quad(glassTool, glassMat,
             new(-W * 0.62f, roofY, cabinRearZ), new(W * 0.62f, roofY, cabinRearZ),
             new(W * 0.66f, Belt + 0.10f, cabinRearZ + 0.7f), new(-W * 0.66f, Belt + 0.10f, cabinRearZ + 0.7f));
-        // body-colored deck fills the rest of the tail
+        // body-colored deck fills the rest of the tail — mapped to the atlas bottom
+        // half (solid paint, no stripes/roundels) so it never samples the roundel
         Quad(shell, shellMat,
             new(-W * 0.66f, Belt + 0.10f, cabinRearZ + 0.7f), new(W * 0.66f, Belt + 0.10f, cabinRearZ + 0.7f),
-            new(W * 0.88f, Belt - 0.02f, L - 0.30f), new(-W * 0.88f, Belt - 0.02f, L - 0.30f));
+            new(W * 0.88f, Belt - 0.02f, L - 0.30f), new(-W * 0.88f, Belt - 0.02f, L - 0.30f),
+            new(0, 0.5f), new(1, 0.5f), new(1, 1), new(0, 1));
         Quad(shell, shellMat,
             new(-W * 0.88f, Belt - 0.02f, L - 0.30f), new(W * 0.88f, Belt - 0.02f, L - 0.30f),
-            new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L));
+            new(W * 0.9f, Belt, L), new(-W * 0.9f, Belt, L),
+            new(0, 0.5f), new(1, 0.5f), new(1, 1), new(0, 1));
 
         // --- sides (left/right): shell lower, window band, body-colored upper cabin ---
         foreach (int sgn in new[] { -1, 1 })
@@ -296,8 +299,10 @@ public static class CarArt
         parent.AddChild(m);
     }
 
-    private static void Quad(SurfaceTool st, Material mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    private static void Quad(SurfaceTool st, Material mat, Vector3 a, Vector3 b, Vector3 c, Vector3 d,
+        Vector2 uva = default, Vector2 uvb = default, Vector2 uvc = default, Vector2 uvd = default)
     {
+        if (uva == default) { uva = new(0, 0); uvb = new(1, 0); uvc = new(1, 1); uvd = new(0, 1); }
         // Double-sided: the back copy is offset 3 mm along -n so the two copies never
         // share depth (coplanar z-fighting read as a "crumpled" glitch). Whichever
         // copy faces the camera is the one lit with a normal pointing at the camera.
@@ -305,23 +310,23 @@ public static class CarArt
         var n = Up(a, b, c);
         var nf = -n;
         var eps = n * 0.003f;
-        st.SetNormal(n); st.SetUV(new Vector2(0, 0));
+        st.SetNormal(n); st.SetUV(uva);
         st.AddVertex(a);
-        st.SetUV(new Vector2(1, 0)); st.AddVertex(b);
-        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
-        st.SetUV(new Vector2(0, 1)); st.AddVertex(d);
-        st.SetNormal(n); st.SetUV(new Vector2(0, 0));
+        st.SetUV(uvb); st.AddVertex(b);
+        st.SetUV(uvc); st.AddVertex(c);
+        st.SetUV(uvd); st.AddVertex(d);
+        st.SetNormal(n); st.SetUV(uva);
         st.AddVertex(a);
-        st.SetUV(new Vector2(1, 1)); st.AddVertex(c);
-        st.SetUV(new Vector2(1, 0)); st.AddVertex(b);
-        st.SetNormal(nf); st.SetUV(new Vector2(0, 0));
+        st.SetUV(uvc); st.AddVertex(c);
+        st.SetUV(uvb); st.AddVertex(b);
+        st.SetNormal(nf); st.SetUV(uva);
         st.AddVertex(a - eps);
-        st.SetUV(new Vector2(1, 1)); st.AddVertex(c - eps);
-        st.SetUV(new Vector2(1, 0)); st.AddVertex(b - eps);
-        st.SetNormal(nf); st.SetUV(new Vector2(0, 0));
+        st.SetUV(uvc); st.AddVertex(c - eps);
+        st.SetUV(uvb); st.AddVertex(b - eps);
+        st.SetNormal(nf); st.SetUV(uva);
         st.AddVertex(a - eps);
-        st.SetUV(new Vector2(0, 1)); st.AddVertex(d - eps);
-        st.SetUV(new Vector2(1, 1)); st.AddVertex(c - eps);
+        st.SetUV(uvd); st.AddVertex(d - eps);
+        st.SetUV(uvc); st.AddVertex(c - eps);
     }
 
     private static Vector3 Up(Vector3 a, Vector3 b, Vector3 c)
